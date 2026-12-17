@@ -174,6 +174,27 @@
                 </form>
             </div>
 
+            <!-- 小孩申請換錢（點數換現金） -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                        <span>💱</span> 我要換錢（點數兌換現金）
+                    </h2>
+                    <span id="kid-point-rate-badge" class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">1 點 = $1 元</span>
+                </div>
+                <form onsubmit="handleKidCashOut(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <input type="number" id="cashout-points" min="1" required oninput="updateCashOutPreview()" placeholder="輸入要換的點數"
+                        class="sm:col-span-5 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
+                    <div id="cashout-preview" class="sm:col-span-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-amber-700 flex items-center">
+                        可兌換：$0 元
+                    </div>
+                    <button type="submit" class="sm:col-span-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-2.5 rounded-xl text-sm shadow-sm cursor-pointer">
+                        💸 申請換錢
+                    </button>
+                </form>
+                <div id="kid-cashout-list" class="space-y-2"></div>
+            </div>
+
             <!-- 小孩記帳本 -->
             <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-100 space-y-4">
                 <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
@@ -207,6 +228,14 @@
                     <span>🔔</span> 待審核的打卡通知
                 </h2>
                 <div id="parent-pending-checkins" class="space-y-3"></div>
+            </div>
+
+            <!-- 待發放換錢申請 -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-200 space-y-4">
+                <h2 class="text-lg font-black text-emerald-700 flex items-center gap-2">
+                    <span>💱</span> 小孩換錢申請（給完錢請按確認）
+                </h2>
+                <div id="parent-cashout-requests" class="space-y-3"></div>
             </div>
 
             <!-- 待審核任務申請 -->
@@ -298,22 +327,38 @@
                     </form>
                 </div>
 
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>🔗</span> 小孩帳號綁定
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 space-y-4">
+                    <h2 class="text-lg font-black text-amber-700 flex items-center gap-2">
+                        <span>🪙</span> 設定點數匯率（1 點 = 幾元）
                     </h2>
-                    <form onsubmit="handleBindChild(event)" class="space-y-2">
-                        <div class="grid grid-cols-2 gap-2">
-                            <input type="text" id="bind-child-name" placeholder="小孩暱稱"
-                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                            <input type="email" id="bind-child-email" placeholder="小孩 Email"
-                                class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                        </div>
-                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl text-sm cursor-pointer">
-                            儲存綁定設定
+                    <form onsubmit="handleSetPointRate(event)" class="flex gap-2 items-center">
+                        <span class="text-sm font-bold text-slate-600 shrink-0">1 點 =</span>
+                        <input type="number" id="parent-point-rate" min="0.1" step="any" required placeholder="例如：1"
+                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-400">
+                        <span class="text-sm font-bold text-slate-600 shrink-0">元</span>
+                        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
+                            儲存匯率
                         </button>
                     </form>
                 </div>
+            </div>
+
+            <!-- 小孩帳號綁定 -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <span>🔗</span> 小孩帳號綁定
+                </h2>
+                <form onsubmit="handleBindChild(event)" class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="bind-child-name" placeholder="小孩暱稱"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                        <input type="email" id="bind-child-email" placeholder="小孩 Email"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl text-sm cursor-pointer">
+                        儲存綁定設定
+                    </button>
+                </form>
             </div>
 
             <!-- 週報設定與 Email 預覽 -->
@@ -447,6 +492,8 @@
         let pendingPurchases = [];
         let walletBalance = 0;
         let ledgerEntries = [];
+        let pointToMoneyRate = 1;
+        let cashOutRequests = [];
 
         function getDefaultState(defaultName, email) {
             return {
@@ -458,7 +505,9 @@
                 taskRequests: [],
                 pendingPurchases: [],
                 walletBalance: 0,
-                ledgerEntries: []
+                ledgerEntries: [],
+                pointToMoneyRate: 1,
+                cashOutRequests: []
             };
         }
 
@@ -487,6 +536,8 @@
             pendingPurchases = state.pendingPurchases || [];
             walletBalance = typeof state.walletBalance === 'number' ? state.walletBalance : 0;
             ledgerEntries = state.ledgerEntries || [];
+            pointToMoneyRate = typeof state.pointToMoneyRate === 'number' ? state.pointToMoneyRate : 1;
+            cashOutRequests = state.cashOutRequests || [];
 
             const roleLabel = currentUserRole === 'parent' ? '家長' : '小孩';
             document.getElementById('current-account-label').textContent = `[${roleLabel}] ${currentFamilyCode}`;
@@ -494,6 +545,8 @@
             document.getElementById('report-time').value = reportSchedule.time;
             document.getElementById('bind-child-name').value = boundChildAccount.name || '小明';
             document.getElementById('bind-child-email').value = boundChildAccount.email || email || '';
+            const rateInput = document.getElementById('parent-point-rate');
+            if (rateInput) rateInput.value = pointToMoneyRate;
         }
 
         function loadData(familyCode, email, role, defaultName) {
@@ -531,7 +584,8 @@
         function saveData() {
             const state = {
                 tasks, pointAdjustment, checkInLogs, boundChildAccount,
-                reportSchedule, taskRequests, pendingPurchases, walletBalance, ledgerEntries
+                reportSchedule, taskRequests, pendingPurchases, walletBalance, ledgerEntries,
+                pointToMoneyRate, cashOutRequests
             };
             if (currentFamilyCode) {
                 try {
@@ -638,10 +692,19 @@
             if (!task) return;
             task.status = 'done';
             task.weeklyCount = (task.weeklyCount || 0) + 1;
-            addLog(`✅ 家長核准「${task.icon} ${task.title}」，發放 +${task.points} 點`);
+            const moneyEarned = Math.round(task.points * pointToMoneyRate);
+            walletBalance += moneyEarned;
+            ledgerEntries.unshift({
+                id: Date.now(),
+                type: 'income',
+                note: `任務獎勵：${task.icon} ${task.title}（+${task.points} 點）`,
+                amount: moneyEarned,
+                time: nowTime()
+            });
+            addLog(`✅ 家長核准「${task.icon} ${task.title}」，發放 +${task.points} 點（記帳本 +$${moneyEarned}）`);
             saveData();
             renderAll();
-            showToast(`<span>🎉</span> <span>已核准！發放 ${task.points} 點</span>`, 'success');
+            showToast(`<span>🎉</span> <span>已核准！發放 ${task.points} 點（+$${moneyEarned}）</span>`, 'success');
         }
 
         function rejectCheckIn(id) {
@@ -765,13 +828,75 @@
             showToast(`<span>✅</span> <span>已設定餘額為 $${val}</span>`, 'success');
         }
 
-        function handleBindChild(e) {
+        function handleSetPointRate(e) {
             e.preventDefault();
-            boundChildAccount.name = document.getElementById('bind-child-name').value.trim() || '小明';
-            boundChildAccount.email = document.getElementById('bind-child-email').value.trim();
+            const val = parseFloat(document.getElementById('parent-point-rate').value);
+            if (isNaN(val) || val <= 0) return;
+            pointToMoneyRate = val;
+            addLog(`🪙 家長設定點數匯率：1 點 = $${val} 元`);
             saveData();
             renderAll();
-            showToast('<span>🔗</span> <span>已儲存小孩帳號綁定</span>', 'success');
+            showToast(`<span>✅</span> <span>已設定 1 點 = $${val} 元</span>`, 'success');
+        }
+
+        function updateCashOutPreview() {
+            const pts = parseInt(document.getElementById('cashout-points').value, 10) || 0;
+            const money = Math.round(pts * pointToMoneyRate);
+            const previewEl = document.getElementById('cashout-preview');
+            if (previewEl) previewEl.textContent = `可兌換：$${money} 元`;
+        }
+
+        function handleKidCashOut(e) {
+            e.preventDefault();
+            const pts = parseInt(document.getElementById('cashout-points').value, 10);
+            if (!pts || pts <= 0) return;
+            if (pts > getTotalPoints()) {
+                showToast('<span>⚠️</span> <span>目前點數不足以兌換喔！</span>', 'info');
+                return;
+            }
+            const amount = Math.round(pts * pointToMoneyRate);
+            cashOutRequests.unshift({
+                id: Date.now(),
+                points: pts,
+                amount,
+                status: 'pending',
+                time: nowTime()
+            });
+            addLog(`💱 ${boundChildAccount.name} 申請換錢：${pts} 點（$${amount} 元），等待家長給錢`);
+            document.getElementById('cashout-points').value = '';
+            updateCashOutPreview();
+            saveData();
+            renderAll();
+            showToast('<span>📩</span> <span>已送出換錢申請，等待家長給錢！</span>', 'success');
+        }
+
+        function confirmCashOutPaid(id) {
+            const req = cashOutRequests.find(r => r.id === id);
+            if (!req || req.status !== 'pending') return;
+            req.status = 'paid';
+            req.paidAt = nowTime();
+            pointAdjustment -= req.points;
+            walletBalance -= req.amount;
+            ledgerEntries.unshift({
+                id: Date.now(),
+                type: 'expense',
+                note: `點數換現金（${req.points} 點）`,
+                amount: req.amount,
+                time: nowTime()
+            });
+            addLog(`✅ 家長已給錢：${req.points} 點兌換 $${req.amount} 元`);
+            saveData();
+            renderAll();
+            showToast(`<span>💰</span> <span>已標記給錢完成（-$${req.amount} / -${req.points} 點）</span>`, 'success');
+        }
+
+        function rejectCashOut(id) {
+            const req = cashOutRequests.find(r => r.id === id);
+            if (!req) return;
+            cashOutRequests = cashOutRequests.filter(r => r.id !== id);
+            addLog(`↩️ 家長退回換錢申請：${req.points} 點（$${req.amount} 元）`);
+            saveData();
+            renderAll();
         }
 
         function saveSchedule() {
@@ -823,7 +948,7 @@
         }
 
         function updateBadge() {
-            const pendingCount = tasks.filter(t => t.status === 'pending').length + taskRequests.length;
+            const pendingCount = tasks.filter(t => t.status === 'pending').length + taskRequests.length + cashOutRequests.filter(r => r.status === 'pending').length;
             const badge = document.getElementById('parent-notification-badge');
             if (pendingCount > 0) {
                 badge.textContent = pendingCount;
@@ -918,34 +1043,80 @@
             `).join('');
         }
 
+        function renderCashOut() {
+            const rateBadge = document.getElementById('kid-point-rate-badge');
+            if (rateBadge) rateBadge.textContent = `1 點 = $${pointToMoneyRate} 元`;
+
+            const kidList = document.getElementById('kid-cashout-list');
+            if (kidList) {
+                kidList.innerHTML = cashOutRequests.slice(0, 5).map(r => `
+                    <div class="flex items-center justify-between bg-amber-50/70 border border-amber-100 rounded-xl px-4 py-2 text-xs">
+                        <span class="font-bold text-slate-700">💱 ${r.points} 點 → $${r.amount} 元 <span class="text-slate-400 font-normal ml-1">${r.time}</span></span>
+                        <span class="font-bold ${r.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}">
+                            ${r.status === 'paid' ? '✅ 家長已給錢' : '⏳ 等待家長給錢'}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            const parentList = document.getElementById('parent-cashout-requests');
+            if (parentList) {
+                const pending = cashOutRequests.filter(r => r.status === 'pending');
+                parentList.innerHTML = pending.length ? pending.map(r => `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-sm font-bold text-emerald-900">
+                            💱 申請換錢：<span class="text-amber-700">${r.points} 點</span> → <span class="text-lg font-black text-emerald-700">$${r.amount} 元</span>
+                            <span class="block text-xs text-slate-500 font-normal mt-0.5">${r.time}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="confirmCashOutPaid(${r.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">✅ 已給錢</button>
+                            <button onclick="rejectCashOut(${r.id})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">退回</button>
+                        </div>
+                    </div>
+                `).join('') : `<p class="text-xs text-slate-400">目前沒有待發放的換錢申請。</p>`;
+            }
+        }
+
         function renderWallet() {
-            document.getElementById('kid-wallet-balance').textContent = walletBalance;
-            const list = document.getElementById('ledger-list');
-            list.innerHTML = ledgerEntries.length ? ledgerEntries.map(e => `
-                <div class="flex items-center justify-between bg-slate-50 rounded-xl px-4 py-2 text-xs">
+            const balanceEl = document.getElementById('kid-wallet-balance');
+            if (balanceEl) balanceEl.textContent = walletBalance;
+            const listEl = document.getElementById('ledger-list');
+            if (!listEl) return;
+            if (!ledgerEntries.length) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">目前還沒有記帳紀錄喔！</p>`;
+                return;
+            }
+            listEl.innerHTML = ledgerEntries.map(e => `
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs">
                     <div>
-                        <span class="font-bold text-slate-700">${e.type === 'income' ? '💰' : '💸'} ${e.note}</span>
-                        <span class="text-slate-400 ml-2">${e.time}</span>
+                        <span class="font-bold text-slate-700">${e.note}</span>
+                        <span class="text-slate-400 ml-1.5">${e.time || ''}</span>
                     </div>
                     <span class="font-black ${e.type === 'income' ? 'text-emerald-600' : 'text-rose-500'}">
                         ${e.type === 'income' ? '+' : '-'}$${e.amount}
                     </span>
                 </div>
-            `).join('') : `<p class="text-xs text-slate-400 text-center py-4">目前還沒有記帳紀錄</p>`;
+            `).join('');
         }
 
         function renderLogs() {
-            const el = document.getElementById('parent-logs-list');
-            el.innerHTML = checkInLogs.length ? checkInLogs.map(l => `
-                <div class="text-xs bg-slate-50 rounded-xl px-3 py-2 flex justify-between gap-2">
-                    <span class="text-slate-700">${l.text}</span>
-                    <span class="text-slate-400 shrink-0">${l.time}</span>
+            const listEl = document.getElementById('parent-logs-list');
+            if (!listEl) return;
+            if (!checkInLogs.length) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400">目前沒有任何通知與異動紀錄。</p>`;
+                return;
+            }
+            listEl.innerHTML = checkInLogs.map(log => `
+                <div class="bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs flex items-center justify-between gap-2">
+                    <span class="text-slate-700 font-medium">${log.text}</span>
+                    <span class="text-slate-400 shrink-0">${log.time || ''}</span>
                 </div>
-            `).join('') : `<p class="text-xs text-slate-400">尚無紀錄。</p>`;
+            `).join('');
         }
 
         function renderWeeklyReport() {
-            document.getElementById('email-preview-box').textContent = getEmailTextContent();
+            const box = document.getElementById('email-preview-box');
+            if (box) box.textContent = getEmailTextContent();
         }
 
         function renderAll() {
@@ -953,6 +1124,7 @@
             renderParentTasks();
             renderTaskRequests();
             renderPendingPurchases();
+            renderCashOut();
             renderWallet();
             renderLogs();
             renderWeeklyReport();
