@@ -91,7 +91,7 @@
             </div>
 
             <!-- 模式切換按鈕 -->
-            <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-2xl">
+            <div id="mode-switcher" class="hidden flex items-center gap-2 bg-slate-100 p-1 rounded-2xl">
                 <button id="btn-mode-kid" onclick="switchMode('kid')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all bg-amber-400 text-slate-900 shadow-sm cursor-pointer">
                     🧒 小孩打卡
                 </button>
@@ -507,9 +507,11 @@
 
             const parentBtn = document.getElementById('btn-mode-parent');
             const kidBtn = document.getElementById('btn-mode-kid');
+            const modeSwitcher = document.getElementById('mode-switcher');
+            if (modeSwitcher) modeSwitcher.classList.add('hidden');
             if (role === 'parent') {
                 parentBtn.classList.remove('hidden');
-                kidBtn.classList.remove('hidden');
+                kidBtn.classList.add('hidden');
                 switchMode('parent');
             } else {
                 parentBtn.classList.add('hidden');
@@ -548,6 +550,9 @@
 
         function switchMode(mode) {
             if (mode === 'parent' && currentUserRole !== 'parent') {
+                return;
+            }
+            if (mode === 'kid' && currentUserRole !== 'kid') {
                 return;
             }
             const kidView = document.getElementById('view-kid');
