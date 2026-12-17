@@ -70,8 +70,9 @@
                     🚀 登入並開啟雲端同步
                 </button>
             </form>
-            <div id="login-close-wrap" class="hidden text-center">
-                <button onclick="closeLoginModal()" class="text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer">取消並返回目前帳號</button>
+            <div id="login-close-wrap" class="hidden flex items-center justify-center gap-4 pt-1">
+                <button onclick="closeLoginModal()" class="text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer">返回目前帳號</button>
+                <button onclick="handleLogout()" class="text-xs text-rose-500 hover:text-rose-600 font-bold cursor-pointer">🚪 登出此裝置</button>
             </div>
         </div>
     </div>
@@ -655,6 +656,16 @@
             renderAll();
         }
 
+        function handleLogout() {
+            localStorage.removeItem('star_task_last_session');
+            currentFamilyCode = '';
+            currentUserEmail = '';
+            document.getElementById('login-close-wrap').classList.add('hidden');
+            document.getElementById('current-account-label').textContent = '未登入';
+            showToast('<span>👋</span> <span>已登出此裝置，可重新登入</span>', 'info');
+            openLoginModal();
+        }
+
         // 任務操作
         function handleAddTask(e) {
             e.preventDefault();
@@ -1138,6 +1149,7 @@
                     const lastSession = JSON.parse(lastSessionRaw);
                     if (lastSession && lastSession.familyCode && lastSession.email) {
                         loadData(lastSession.familyCode, lastSession.email, lastSession.role || 'kid');
+                        closeLoginModal();
                         renderAll();
                         return;
                     }
