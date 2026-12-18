@@ -1,1311 +1,1053 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>⭐ 星光親子任務屋</title>
-    <!-- 載入 Tailwind CSS -->
+    <title>⭐ 星星任務屋｜親子任務打卡與點數系統</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 載入 Google Fonts: Inter 與 Noto Sans TC -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', 'Noto Sans TC', sans-serif;
-            background: linear-gradient(135deg, #fffbeb 0%, #f0f9ff 50%, #eef2ff 100%);
-            min-height: 100vh;
-        }
-        .card-hover {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.08);
-        }
+        body { font-family: 'Inter', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body class="text-slate-800 pb-16">
-
-    <!-- 登入帳號 Modal -->
-    <div id="login-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5">
-            <div class="text-center space-y-1.5">
-                <div class="w-16 h-16 bg-amber-400 rounded-2xl mx-auto flex items-center justify-center text-4xl shadow-md">⭐</div>
-                <h2 class="text-xl font-black text-slate-800">登入星光親子任務屋</h2>
-                <p class="text-xs text-slate-500">選擇身份並輸入相同的「家庭代碼」，即可跨裝置即時同步</p>
-            </div>
-            <form onsubmit="handleLogin(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1.5">1. 選擇登入身份（可分開裝置）</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="cursor-pointer">
-                            <input type="radio" name="login-role" value="kid" checked class="peer hidden">
-                            <div class="peer-checked:bg-amber-400 peer-checked:text-slate-900 peer-checked:border-amber-400 bg-slate-50 border border-slate-200 rounded-xl py-2.5 text-center text-sm font-bold transition-all">
-                                🧒 我是小孩
-                            </div>
-                        </label>
-                        <label class="cursor-pointer">
-                            <input type="radio" name="login-role" value="parent" class="peer hidden">
-                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 rounded-xl py-2.5 text-center text-sm font-bold transition-all">
-                                👨‍👩‍👧 我是家長
-                            </div>
-                        </label>
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">2. 家庭代碼（兩台裝置需輸入相同代碼）</label>
-                    <input type="text" id="login-family-code" required placeholder="例如：STAR2026 或 你的電話"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-400 outline-none text-sm uppercase">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">3. 你的帳號 Email</label>
-                    <input type="email" id="login-email" required placeholder="例如：kid@example.com"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">小孩暱稱（選填，首次設定用）</label>
-                    <input type="text" id="login-name" placeholder="例如：小明"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
-                </div>
-                <button type="submit" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-black py-3 rounded-xl text-sm shadow-sm transition-colors cursor-pointer">
-            <div id="login-close-wrap" class="hidden flex flex-col items-center gap-2 pt-1">
-                <div class="flex items-center justify-center gap-4">
-                    <button onclick="closeLoginModal()" class="text-xs text-slate-400 hover:text-slate-600 font-bold cursor-pointer">返回目前帳號</button>
-                    <button onclick="handleLogout()" class="text-xs text-rose-500 hover:text-rose-600 font-bold cursor-pointer">🚪 登出此裝置</button>
-                </div>
-                <button onclick="handleDeleteAccount()" class="text-[11px] text-slate-400 hover:text-rose-600 underline font-bold cursor-pointer">🗑️ 刪除目前帳號（解除身份綁定）</button>
-            </div>
-        </div>
-    </div>
+<body class="bg-gradient-to-br from-amber-50 via-orange-50 to-sky-50 min-h-screen text-slate-800">
 
     <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-amber-100 shadow-sm">
-        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-amber-100 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 bg-amber-400 rounded-2xl flex items-center justify-center text-2xl shadow-sm">⭐</div>
+                <span class="text-2xl">⭐</span>
                 <div>
-                    <h1 class="text-lg font-black text-slate-800 leading-tight">星光親子任務屋</h1>
-                    <button onclick="openLoginModal()" class="text-xs text-indigo-600 font-bold hover:underline flex items-center gap-1 cursor-pointer">
-                        <span>🔑</span>
-                        <span id="current-account-label">未登入</span>
-                    </button>
+                    <h1 class="text-lg font-black text-slate-800 leading-tight">星星任務屋</h1>
+                    <p class="text-[11px] font-bold text-slate-500" id="header-subtitle">親子任務打卡與點數系統</p>
                 </div>
             </div>
-
-            <!-- 模式切換按鈕 -->
-            <div id="mode-switcher" class="hidden flex items-center gap-2 bg-slate-100 p-1 rounded-2xl">
-                <button id="btn-mode-kid" onclick="switchMode('kid')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all bg-amber-400 text-slate-900 shadow-sm cursor-pointer">
-                    🧒 小孩打卡
-                </button>
-                <button id="btn-mode-parent" onclick="switchMode('parent')" class="relative px-4 py-2 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
-                    👨‍👩‍👧 家長後台
-                    <span id="parent-notification-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
+            <div class="flex items-center gap-2">
+                <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    🟢 本機已連線
+                </span>
+                <button type="button" onclick="openLoginModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold transition cursor-pointer">
+                    <span id="current-account-label">未登入</span>
+                    <span class="text-[10px] opacity-70">⚙️</span>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- 主內容區 -->
-    <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-        <!-- ==================== 小孩端視圖 ==================== -->
-        <section id="view-kid" class="space-y-6">
-
-            <!-- 歡迎與總點數卡片 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-gradient-to-br from-amber-400 to-orange-400 rounded-3xl p-6 text-slate-900 shadow-lg flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider opacity-80">目前可用點數</p>
-                        <div class="flex items-baseline gap-1 mt-1">
-                            <span id="kid-total-points" class="text-4xl font-black">0</span>
-                            <span class="text-sm font-bold">點</span>
-                        </div>
-                        <p id="kid-greeting-name" class="text-xs font-bold mt-2 bg-white/40 inline-block px-3 py-1 rounded-full">👋 小明，加油喔！</p>
-                    </div>
-                    <div class="text-6xl">🏆</div>
+        <!-- ==================== 🧒 小孩打卡畫面 ==================== -->
+        <section id="kid-view" class="hidden space-y-6 fade-in">
+            <!-- 點數與小金庫總覽 -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-gradient-to-br from-amber-400 to-orange-400 text-white rounded-3xl p-5 shadow-lg shadow-amber-200/70">
+                    <div class="text-xs font-bold opacity-90 flex items-center gap-1">🏆 我的總點數</div>
+                    <div class="text-3xl sm:text-4xl font-black mt-1" id="kid-total-points">0</div>
+                    <div class="text-[11px] font-bold opacity-85 mt-1" id="kid-rate-hint">1 點 = $1</div>
                 </div>
-
-                <div class="bg-gradient-to-br from-emerald-500 to-teal-500 rounded-3xl p-6 text-white shadow-lg flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider opacity-90">我的小金庫餘額</p>
-                        <div class="flex items-baseline gap-1 mt-1">
-                            <span class="text-xl font-bold">$</span>
-                            <span id="kid-wallet-balance" class="text-4xl font-black">0</span>
-                            <span class="text-sm font-bold">元</span>
-                        </div>
-                        <p class="text-xs font-medium mt-2 opacity-90">💰 記錄每一筆收入與花費</p>
-                    </div>
-                    <div class="text-6xl">🐷</div>
+                <div class="bg-gradient-to-br from-emerald-400 to-teal-500 text-white rounded-3xl p-5 shadow-lg shadow-emerald-200/70">
+                    <div class="text-xs font-bold opacity-90 flex items-center gap-1">🐷 小金庫餘額</div>
+                    <div class="text-3xl sm:text-4xl font-black mt-1">$<span id="kid-wallet-balance">0</span></div>
+                    <div class="text-[11px] font-bold opacity-85 mt-1">自動記帳累積</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-white rounded-3xl p-5 border border-amber-100 shadow-sm flex flex-col justify-center">
+                    <div class="text-xs font-bold text-slate-500">📅 今天是</div>
+                    <div class="text-xl font-black text-slate-800 mt-1" id="kid-today-label">載入中...</div>
+                    <div class="text-[11px] font-bold text-indigo-600 mt-1" id="kid-pending-hint">完成任務後等待家長核准</div>
                 </div>
             </div>
 
-            <!-- 家長登記購買「待小孩核准」提醒區 -->
-            <div id="kid-pending-purchases-section" class="hidden space-y-3">
-                <h2 class="text-lg font-black text-rose-600 flex items-center gap-2">
-                    <span>🛍️</span> 家長登記了消費，請你核准確認！
-                </h2>
-                <div id="kid-pending-purchases-list" class="space-y-3"></div>
-            </div>
-
-            <!-- 今日任務列表 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 space-y-4">
+            <!-- 今日任務清單 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-amber-100 space-y-4">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>📋</span> 今日任務清單
-                    </h2>
-                    <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">打卡後需家長核准發點</span>
+                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">📚 今日任務清單</h2>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800" id="kid-task-count">0 項任務</span>
                 </div>
-                <div id="kid-tasks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <!-- JS 動態渲染 -->
-                </div>
+                <div id="kid-tasks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
-            <!-- 小孩提出任務申請 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-sky-100 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>💡</span> 我想申請新任務
-                </h2>
-                <form onsubmit="handleKidRequestTask(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <input type="text" id="req-task-title" required placeholder="例如：主動幫爸爸倒垃圾"
-                        class="sm:col-span-6 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-400 outline-none text-sm">
-                    <input type="number" id="req-task-points" min="1" required placeholder="希望點數"
-                        class="sm:col-span-3 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-400 outline-none text-sm">
-                    <button type="submit" class="sm:col-span-3 bg-sky-500 hover:bg-sky-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition-colors cursor-pointer">
-                        ✋ 送出申請
-                    </button>
-                </form>
-            </div>
-
-            <!-- 小孩申請換錢（點數換現金） -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-200 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>💱</span> 我要換錢（點數兌換現金）
-                    </h2>
-                    <span id="kid-point-rate-badge" class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">1 點 = $1 元</span>
+            <!-- 我要換錢 & 3C 使用申請 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 換錢申請 -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-100 space-y-4">
+                    <h2 class="text-base font-black text-slate-800 flex items-center gap-2">💵 我要換錢（兌換現金）</h2>
+                    <form onsubmit="handleCashOutRequest(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">想兌換的點數</label>
+                            <input type="number" id="cashout-points" min="1" required placeholder="例如：10" oninput="updateCashOutPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm font-bold">
+                        </div>
+                        <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2" id="cashout-preview">
+                            可兌換金額：$0
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">
+                            送出換錢申請
+                        </button>
+                    </form>
                 </div>
-                <form onsubmit="handleKidCashOut(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <input type="number" id="cashout-points" min="1" required oninput="updateCashOutPreview()" placeholder="輸入要換的點數"
-                        class="sm:col-span-5 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
-                    <div id="cashout-preview" class="sm:col-span-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-amber-700 flex items-center">
-                        可兌換：$0 元
-                    </div>
-                    <button type="submit" class="sm:col-span-3 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-2.5 rounded-xl text-sm shadow-sm cursor-pointer">
-                        💸 申請換錢
-                    </button>
-                </form>
-                <div id="kid-cashout-list" class="space-y-2"></div>
-            </div>
 
-            <!-- 小孩萬物申請（任何東西都能申請，由家長設定扣點） -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-purple-200 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-black text-purple-700 flex items-center gap-2">
-                        <span>📱</span> 3C 使用申請（需扣點）
-                    </h2>
-                    <span class="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-full">申請後由家長決定扣幾點</span>
+                <!-- 3C 使用申請 -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sky-100 space-y-4">
+                    <h2 class="text-base font-black text-slate-800 flex items-center gap-2">📱 3C 使用申請</h2>
+                    <form onsubmit="handleKidItemRequest(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">設備</label>
+                                <select id="req-device" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                                    <option value="手機">📱 手機</option>
+                                    <option value="平板">📲 平板</option>
+                                    <option value="電腦">💻 電腦</option>
+                                    <option value="電視/遊戲機">🎮 電視/遊戲機</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">時間（分鐘）</label>
+                                <select id="req-minutes" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                                    <option value="15">15 分鐘</option>
+                                    <option value="30" selected>30 分鐘</option>
+                                    <option value="45">45 分鐘</option>
+                                    <option value="60">60 分鐘</option>
+                                    <option value="90">90 分鐘</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">使用原因（選填）</label>
+                            <input type="text" id="req-item-name" placeholder="不一定要填，例如：看卡通、查資料" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm font-bold">
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">
+                            送出 3C 申請
+                        </button>
+                    </form>
                 </div>
-                <form onsubmit="handleKidItemRequest(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <select id="req-3c-device" class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white outline-none">
-                        <option value="手機">📱 手機</option>
-                        <option value="平板">📲 平板</option>
-                        <option value="電腦">💻 電腦</option>
-                        <option value="電視/遊戲機">🎮 電視/遊戲機</option>
-                    </select>
-                    <input type="number" id="req-3c-minutes" min="5" step="5" value="30" required placeholder="分鐘數"
-                        class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-purple-400 outline-none text-sm font-bold text-center">
-                    <input type="text" id="req-item-name" placeholder="使用原因（選填，可不填）"
-                        class="sm:col-span-4 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-purple-400 outline-none text-sm">
-                    <button type="submit" class="sm:col-span-3 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm cursor-pointer">
-                        📱 送出 3C 申請
-                    </button>
-                </form>
-                <div id="kid-item-requests-list" class="space-y-2"></div>
             </div>
 
             <!-- 小孩記帳本 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-100 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>📒</span> 我的記帳本
-                </h2>
-                <form onsubmit="handleAddLedgerEntry(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <select id="ledger-type" class="sm:col-span-3 px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white outline-none">
-                        <option value="expense">💸 支出 (-)</option>
-                        <option value="income">💰 收入 (+)</option>
-                    </select>
-                    <input type="text" id="ledger-note" required placeholder="項目（例如：買貼紙）"
-                        class="sm:col-span-4 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-400 outline-none text-sm">
-                    <input type="number" id="ledger-amount" min="1" required placeholder="金額"
-                        class="sm:col-span-3 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-400 outline-none text-sm">
-                    <button type="submit" class="sm:col-span-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm cursor-pointer">
-                        記一筆
-                    </button>
-                </form>
-                <div id="ledger-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    <!-- JS 動態渲染 -->
-                </div>
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-amber-100 space-y-3">
+                <h2 class="text-base font-black text-slate-800 flex items-center gap-2">📒 我的小金庫記帳本</h2>
+                <div id="kid-ledger-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
             </div>
         </section>
 
-        <!-- ==================== 家長後台視圖 ==================== -->
-        <section id="view-parent" class="hidden space-y-6">
-
-            <!-- 待審核打卡區 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-200 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>🔔</span> 待審核的打卡通知
-                </h2>
-                <div id="parent-pending-checkins" class="space-y-3"></div>
+        <!-- ==================== 👨‍👩‍👧 家長後台畫面 ==================== -->
+        <section id="parent-view" class="hidden space-y-6 fade-in">
+            <!-- 數據總覽 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-bold text-slate-500">小孩總點數</div>
+                    <div class="text-2xl font-black text-amber-500 mt-1" id="parent-total-points">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-bold text-slate-500">小金庫餘額</div>
+                    <div class="text-2xl font-black text-emerald-600 mt-1">$<span id="parent-wallet-balance">0</span></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-bold text-slate-500">目前匯率</div>
+                    <div class="text-xl font-black text-indigo-600 mt-1">1點 = $<span id="parent-rate-display">1</span></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-bold text-slate-500">待審核事項</div>
+                    <div class="text-2xl font-black text-rose-500 mt-1" id="parent-pending-total">0</div>
+                </div>
             </div>
 
-            <!-- 待發放換錢申請 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-200 space-y-4">
-                <h2 class="text-lg font-black text-emerald-700 flex items-center gap-2">
-                    <span>💱</span> 小孩換錢申請（給完錢請按確認）
-                </h2>
-                <div id="parent-cashout-requests" class="space-y-3"></div>
+            <!-- 1. 待核准的任務打卡 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-amber-200 space-y-3">
+                <h2 class="text-base font-black text-slate-800 flex items-center gap-2">✅ 待核准的任務打卡</h2>
+                <div id="pending-tasks-list" class="space-y-2"></div>
             </div>
 
-            <!-- 待審核小孩申請的東西/願望（家長設定扣點） -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-purple-200 space-y-4">
-                <h2 class="text-lg font-black text-purple-700 flex items-center gap-2">
-                    <span>📱</span> 待審核 3C 使用申請（核准並設定扣點）
-                </h2>
-                <div id="parent-item-requests" class="space-y-3"></div>
+            <!-- 2. 待發放的換錢申請 & 3C 使用申請 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-200 space-y-3">
+                    <h2 class="text-base font-black text-slate-800 flex items-center gap-2">💵 待發放的換錢申請</h2>
+                    <div id="pending-cashout-list" class="space-y-2"></div>
+                </div>
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-sky-200 space-y-3">
+                    <h2 class="text-base font-black text-slate-800 flex items-center gap-2">📱 待審核的 3C 申請</h2>
+                    <div id="pending-requests-list" class="space-y-2"></div>
+                </div>
             </div>
 
-            <!-- 待審核任務申請 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-sky-200 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>🙋</span> 小孩提出的新任務申請
-                </h2>
-                <div id="parent-task-requests" class="space-y-3"></div>
+            <!-- 3. 家長直接加點/扣點 & 點數匯率 / 餘額調整 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 直接加點/扣點 -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <h2 class="text-base font-black text-slate-800">⚡ 家長直接加點 / 扣點</h2>
+                    <form onsubmit="handleAdjustPoints(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="adj-type" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                                <option value="add">➕ 加點（同步記帳）</option>
+                                <option value="sub">➖ 扣點</option>
+                            </select>
+                            <input type="number" id="adj-points" min="1" required placeholder="點數" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                        </div>
+                        <input type="text" id="adj-reason" required placeholder="原因（例如：主動幫忙整理書包）" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm transition cursor-pointer">
+                            執行調整
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 匯率與小金庫設定 -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <form onsubmit="handleSetPointRate(event)" class="space-y-2">
+                        <label class="block text-xs font-black text-slate-700">💱 設定匯率：1 點 = 幾元？</label>
+                        <div class="flex gap-2">
+                            <input type="number" step="0.5" min="0.5" id="parent-point-rate" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs cursor-pointer">儲存匯率</button>
+                        </div>
+                    </form>
+                    <form onsubmit="handleSetWalletBalance(event)" class="space-y-2 pt-2 border-t border-slate-100">
+                        <label class="block text-xs font-black text-slate-700">🐷 直接設定小金庫餘額（變少會跳確認並記帳）</label>
+                        <div class="flex gap-2">
+                            <input type="number" min="0" id="parent-set-balance" placeholder="輸入新金額" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer">更新餘額</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
-            <!-- 新增任務與管理 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-indigo-100 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>➕</span> 新增與管理任務
-                </h2>
-                <form onsubmit="handleAddTask(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    <select id="new-task-icon" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-lg bg-white outline-none">
-                        <option value="📚">📚</option>
-                        <option value="🧹">🧹</option>
-                        <option value="🎹">🎹</option>
-                        <option value="🏃">🏃</option>
-                        <option value="🦷">🦷</option>
-                        <option value="🛏️">🛏️</option>
-                        <option value="🥗">🥗</option>
-                        <option value="⭐">⭐</option>
+            <!-- 4. 任務管理（支援每天不同任務） -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-black text-slate-800">📋 任務管理（可指定星期幾）</h2>
+                    <form onsubmit="handleUpdateInterval(event)" class="flex items-center gap-2 text-xs font-bold">
+                        <span class="text-slate-500">每隔</span>
+                        <input type="number" id="update-interval-days" min="1" max="30" class="w-14 px-2 py-1 rounded-lg border border-slate-200 text-center font-bold">
+                        <span class="text-slate-500">日重置打卡</span>
+                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white cursor-pointer">儲存</button>
+                    </form>
+                </div>
+                <form onsubmit="handleAddTask(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input type="text" id="new-task-title" required placeholder="新增任務名稱（例如：寫完國語作業）" class="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                    <select id="new-task-day" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                        <option value="all">📅 每天</option>
+                        <option value="1">星期一</option>
+                        <option value="2">星期二</option>
+                        <option value="3">星期三</option>
+                        <option value="4">星期四</option>
+                        <option value="5">星期五</option>
+                        <option value="6">星期六</option>
+                        <option value="0">星期日</option>
                     </select>
-                    <input type="text" id="new-task-title" required placeholder="任務名稱（例如：整理書包）"
-                        class="sm:col-span-5 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-400 outline-none text-sm">
-                    <input type="number" id="new-task-points" min="1" required placeholder="點數"
-                        class="sm:col-span-2 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-400 outline-none text-sm">
-                    <button type="submit" class="sm:col-span-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm cursor-pointer">
-                        新增任務
-                    </button>
+                    <input type="number" id="new-task-points" min="1" required value="5" placeholder="點數" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                    <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm cursor-pointer">＋ 新增</button>
                 </form>
                 <div id="parent-tasks-list" class="space-y-2"></div>
             </div>
 
-            <!-- 家長扣點 & 登記購買 -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- 家長直接加點 / 扣點 -->
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-rose-100 space-y-4">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>⚖️</span> 家長直接加點 / 扣點
-                    </h2>
-                    <form onsubmit="handleDeductPoints(event)" class="space-y-3">
-                        <div class="flex gap-2">
-                            <select id="adjust-point-type" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white outline-none">
-                                <option value="add">➕ 加點</option>
-                                <option value="deduct">➖ 扣點</option>
-                            </select>
-                            <input type="number" id="deduct-points" min="1" required placeholder="輸入點數"
-                                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-                        </div>
-                        <div class="flex gap-2">
-                            <input type="text" id="deduct-reason" required placeholder="原因（例如：表現很棒 / 忘記收玩具）"
-                                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
-                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
-                                送出調整
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- 家長登記買了什麼（需小孩核准） -->
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 space-y-4">
-                    <h2 class="text-lg font-black text-amber-600 flex items-center gap-2">
-                        <span>🛒</span> 登記買了什麼（由小孩核准）
-                    </h2>
-                    <form onsubmit="handleParentPurchase(event)" class="space-y-3">
-                        <input type="text" id="purchase-item" required placeholder="品項（例如：新故事書）"
-                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-400">
-                        <div class="flex gap-2">
-                            <input type="number" id="purchase-amount" min="1" required placeholder="金額"
-                                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-400">
-                            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
-                                送出待確認
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- 家長直接設定零用錢金額 & 小孩帳號綁定 -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-100 space-y-4">
-                    <h2 class="text-lg font-black text-emerald-700 flex items-center gap-2">
-                        <span>💵</span> 直接設定小金庫餘額
-                    </h2>
-                    <form onsubmit="handleSetWalletBalance(event)" class="flex gap-2">
-                        <input type="number" id="parent-set-balance" min="0" required placeholder="直接輸入新餘額"
-                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-400">
-                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
-                            設定金額
-                        </button>
-                    </form>
-                </div>
-
-                <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 space-y-4">
-                    <h2 class="text-lg font-black text-amber-700 flex items-center gap-2">
-                        <span>🪙</span> 設定點數匯率（1 點 = 幾元）
-                    </h2>
-                    <form onsubmit="handleSetPointRate(event)" class="flex gap-2 items-center">
-                        <span class="text-sm font-bold text-slate-600 shrink-0">1 點 =</span>
-                        <input type="number" id="parent-point-rate" min="0.1" step="any" required placeholder="例如：1"
-                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-400">
-                        <span class="text-sm font-bold text-slate-600 shrink-0">元</span>
-                        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm cursor-pointer">
-                            儲存匯率
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- 小孩帳號綁定 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>🔗</span> 小孩帳號綁定
-                </h2>
-                <form onsubmit="handleBindChild(event)" class="space-y-2">
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="bind-child-name" placeholder="小孩暱稱"
-                            class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                        <input type="email" id="bind-child-email" placeholder="小孩 Email"
-                            class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
-                    </div>
-                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl text-sm cursor-pointer">
-                        儲存綁定設定
-                    </button>
-                </form>
-            </div>
-
-            <!-- 週報設定與 Email 預覽 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-indigo-200 space-y-4">
+            <!-- 5. 家庭代碼、成員清單與管理員權限 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>📧</span> 每週統計 Email 預覽與排程
-            <!-- 自動更新週期設定（取代原本的 Email 週報） -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-indigo-200 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <span>🔄</span> 點數發放 / 任務更新週期設定
-                    </h2>
-                    <span id="next-reset-badge" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">每 7 日更新一次</span>
+                    <h2 class="text-base font-black text-slate-800">👨‍👩‍👧 家庭成員與權限管理</h2>
+                    <span id="my-admin-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">👑 家長管理員</span>
                 </div>
-                <form onsubmit="handleSaveUpdateInterval(event)" class="flex flex-wrap items-center gap-3">
-                    <span class="text-sm font-bold text-slate-700">每隔</span>
-                    <input type="number" id="update-interval-days" min="1" max="365" required value="7"
-                        class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-400">
-                    <span class="text-sm font-bold text-slate-700">日自動更新（重置打卡狀態）</span>
-                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl text-sm cursor-pointer">
-                        儲存週期
-                    </button>
-                    <button type="button" onclick="resetTodayTasks()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2 rounded-xl text-sm cursor-pointer">
-                        立即重置今日打卡
-                    </button>
+
+                <!-- 更改家庭代碼 -->
+                <form onsubmit="handleChangeFamilyCode(event)" class="flex flex-wrap gap-2 items-center">
+                    <input type="text" id="change-family-code-input" placeholder="輸入新的家庭代碼（例：STAR888）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold uppercase">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer">更改家庭代碼</button>
                 </form>
+
+                <!-- 成員清單 -->
+                <div id="family-members-list" class="flex flex-wrap gap-2"></div>
+
+                <!-- 僅管理員可見的權限設定 -->
+                <div id="admin-permissions-panel" class="hidden p-3 bg-indigo-50/70 border border-indigo-100 rounded-2xl space-y-2">
+                    <div class="text-xs font-black text-indigo-800">🔐 管理員權限設定（一般家長權限）</div>
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="perm-allow-wallet" onchange="handleTogglePermission('allowParentEditWallet', this.checked)" class="rounded text-indigo-600">
+                        允許一般家長直接設定小金庫餘額與匯率
+                    </label>
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="perm-allow-code" onchange="handleTogglePermission('allowParentChangeCode', this.checked)" class="rounded text-indigo-600">
+                        允許一般家長更改家庭代碼
+                    </label>
+                </div>
             </div>
 
-            <!-- 歷史紀錄 -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-3">
-                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
-                    <span>🕒</span> 通知與異動紀錄
-                </h2>
-                <div id="parent-logs-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+            <!-- 6. 小金庫記帳本 & 異動紀錄 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <h2 class="text-base font-black text-slate-800">📒 小金庫記帳本</h2>
+                    <div id="parent-ledger-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                </div>
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <h2 class="text-base font-black text-slate-800">🔔 通知與異動紀錄</h2>
+                    <div id="parent-logs-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                </div>
             </div>
-
         </section>
     </main>
 
-    <!-- Firebase 雲端即時同步模組 -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- ==================== 登入 / 帳號管理視窗 ==================== -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-5 fade-in">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-black text-slate-800 flex items-center gap-2">⭐ 登入星星任務屋</h2>
+                <button type="button" id="close-login-btn" onclick="closeLoginModal()" class="hidden text-slate-400 hover:text-slate-600 font-black text-lg cursor-pointer">✕</button>
+            </div>
 
-        // 小孩 3C 使用申請（家長核准並設定扣點）
-        function handleKidItemRequest(e) {
-            e.preventDefault();
-            const device = document.getElementById('req-3c-device').value;
-            const mins = document.getElementById('req-3c-minutes').value;
-            const reason = document.getElementById('req-item-name').value.trim();
-            if (!reason || !mins) return;
-            const name = `${device} ${mins} 分鐘（${reason}）`;
-            itemRequests.unshift({ id: Date.now(), name, status: 'pending', costPoints: 0, time: nowTime() });
-            addLog(`📱 ${boundChildAccount.name} 申請 3C：「${name}」，等待家長審核與設定扣點`);
-            document.getElementById('req-item-name').value = '';
-            saveData();
-            renderAll();
-            showToast('<span>📱</span> <span>已送出 3C 申請給家長！</span>', 'success');
-        }
+            <!-- 角色選擇 -->
+            <div id="login-role-switcher" class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+                <button type="button" id="role-btn-parent" onclick="selectLoginRole('parent')" class="py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-indigo-700">
+                    👨‍👩‍👧 我是家長
+                </button>
+                <button type="button" id="role-btn-kid" onclick="selectLoginRole('kid')" class="py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500">
+                    🧒 我是小孩
+                </button>
+            </div>
 
-        async function ensureCloudAuth() {
-            if (!auth) return null;
-            if (cloudUser) return cloudUser;
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    cloudUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    cloudUser = cred.user;
-                }
-                return cloudUser;
-            } catch (err) {
-                console.warn('雲端登入失敗', err);
-                return null;
-            }
-        }
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">家庭代碼（家長與小孩填相同代碼）</label>
+                    <input type="text" id="login-family-code" required placeholder="例如：STAR2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div id="login-email-wrapper">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">家長 Email 帳號（小孩免填）</label>
+                    <input type="email" id="login-email" placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">顯示暱稱</label>
+                    <input type="text" id="login-name" required placeholder="例如：媽媽 / 哥哥" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-md transition cursor-pointer">
+                    進入星星任務屋
+                </button>
+            </form>
 
-        window.cloudSyncSave = async function(familyCode, state) {
-            if (!familyCode || isApplyingRemoteUpdate || !db) return;
-            const user = await ensureCloudAuth();
-            if (!user) return;
-            try {
-                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'families', familyCode);
-                await setDoc(ref, { ...state, updatedAt: Date.now() });
-            } catch (err) {
-                console.warn('雲端同步寫入失敗', err);
-            }
-        };
+            <!-- 已登入狀態下的登出 / 刪除帳號 -->
+            <div id="logged-in-actions" class="hidden pt-3 border-t border-slate-100 flex flex-col gap-2">
+                <button type="button" onclick="handleLogout()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">
+                    🚪 登出目前裝置（可切換帳號）
+                </button>
+                <button type="button" onclick="handleDeleteAccount()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs cursor-pointer">
+                    🗑️ 刪除目前帳號（解除身份綁定）
+                </button>
+            </div>
+            <div id="kid-locked-notice" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs font-bold text-amber-800 text-center">
+                🧒 目前為「小孩專用模式」，無法切換至家長端。
+            </div>
+        </div>
+    </div>
 
-        window.cloudSyncSubscribe = async function(familyCode, onRemoteData) {
-            if (unsubscribeFamily) {
-                unsubscribeFamily();
-                unsubscribeFamily = null;
-            }
-            if (!db || !familyCode) return;
-            const user = await ensureCloudAuth();
-            if (!user) return;
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'families', familyCode);
-            unsubscribeFamily = onSnapshot(ref, (snap) => {
-                if (!snap.exists()) return;
-                const data = snap.data();
-                isApplyingRemoteUpdate = true;
-                try {
-                    onRemoteData(data);
-                } finally {
-                    isApplyingRemoteUpdate = false;
-                }
-            }, (err) => {
-                console.warn('雲端即時監聽失敗', err);
-            });
-        };
-    </script>
+    <!-- Toast 提示 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition"></div>
 
-    <!-- 應用程式主要邏輯 -->
     <script>
-        let currentUserEmail = '';
-        let currentFamilyCode = '';
-        let currentUserRole = 'kid';
+        // ==================== 全域狀態與常數 ====================
+        const SESSION_KEY = 'star_task_active_session_v1';
+        const FAMILY_STORE_PREFIX = 'star_task_family_v1_';
+        const EMAIL_ROLE_KEY = 'star_task_email_roles_v1';
+        const DAY_NAMES = { 'all': '每天', '0': '星期日', '1': '星期一', '2': '星期二', '3': '星期三', '4': '星期四', '5': '星期五', '6': '星期六' };
 
+        let selectedLoginRole = 'parent';
+        let currentUserRole = null; // 'parent' | 'kid'
+        let currentUserEmail = '';
+        let currentUserName = '';
+        let currentFamilyCode = '';
+
+        // 家庭共享資料
         let tasks = [];
         let pointAdjustment = 0;
         let checkInLogs = [];
-        let boundChildAccount = { name: '小明', email: '', boundAt: '尚未綁定' };
-        let reportSchedule = { day: '星期日', time: '20:00' };
-        let taskRequests = [];
-        let pendingPurchases = [];
         let walletBalance = 0;
         let ledgerEntries = [];
         let pointToMoneyRate = 1;
         let cashOutRequests = [];
         let itemRequests = [];
-        let updateIntervalDays = 7;
+        let updateIntervalDays = 1;
         let lastResetTimestamp = Date.now();
+        let familyMembers = [];
+        let ownerEmail = '';
+        let familyPermissions = { allowParentEditWallet: false, allowParentChangeCode: false };
 
-        function getDefaultState(defaultName, email) {
+        let pendingWalletNewVal = null;
+
+        function isCurrentUserAdmin() {
+            return currentUserRole === 'parent' && ownerEmail && currentUserEmail === ownerEmail;
+        }
+
+        function getDefaultState(email = '') {
             return {
-                tasks: [],
+                tasks: [
+                    { id: 't1', title: '整理書包與房間', points: 5, day: 'all', status: 'todo' },
+                    { id: 't2', title: '準時完成今日作業', points: 10, day: 'all', status: 'todo' }
+                ],
                 pointAdjustment: 0,
                 checkInLogs: [],
-                boundChildAccount: { name: defaultName || '小明', email: email || '', boundAt: '已綁定' },
-                reportSchedule: { day: '星期日', time: '20:00' },
-                taskRequests: [],
-                pendingPurchases: [],
                 walletBalance: 0,
                 ledgerEntries: [],
                 pointToMoneyRate: 1,
                 cashOutRequests: [],
                 itemRequests: [],
-                updateIntervalDays: 7,
-                lastResetTimestamp: Date.now()
+                updateIntervalDays: 1,
+                lastResetTimestamp: Date.now(),
+                familyMembers: [],
+                ownerEmail: email || '',
+                familyPermissions: { allowParentEditWallet: false, allowParentChangeCode: false }
             };
         }
 
-        function getTotalPoints() {
-            const earned = (tasks || []).reduce((sum, t) => sum + ((t.weeklyCount || 0) * t.points), 0);
-            return earned + (pointAdjustment || 0);
+        function getEmailRolesMap() {
+            try { return JSON.parse(localStorage.getItem(EMAIL_ROLE_KEY) || '{}'); } catch (e) { return {}; }
+        }
+        function saveEmailRolesMap(map) {
+            try { localStorage.setItem(EMAIL_ROLE_KEY, JSON.stringify(map)); } catch (e) {}
         }
 
-        function nowTime() {
-            const d = new Date();
-            return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        function loadFamilyState(code) {
+            try {
+                const raw = localStorage.getItem(FAMILY_STORE_PREFIX + code);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return null;
         }
 
-        function addLog(text) {
-            checkInLogs.unshift({ text, time: nowTime() });
-            if (checkInLogs.length > 40) checkInLogs.pop();
-        }
-
-        function applyState(state, defaultName, email) {
+        function applyFamilyState(state) {
             tasks = state.tasks || [];
             pointAdjustment = state.pointAdjustment || 0;
             checkInLogs = state.checkInLogs || [];
-            boundChildAccount = state.boundChildAccount || { name: defaultName || '小明', email: email || '', boundAt: '已綁定' };
-            reportSchedule = state.reportSchedule || { day: '星期日', time: '20:00' };
-            taskRequests = state.taskRequests || [];
-            pendingPurchases = state.pendingPurchases || [];
-            walletBalance = typeof state.walletBalance === 'number' ? state.walletBalance : 0;
+            walletBalance = state.walletBalance || 0;
             ledgerEntries = state.ledgerEntries || [];
-            pointToMoneyRate = typeof state.pointToMoneyRate === 'number' ? state.pointToMoneyRate : 1;
+            pointToMoneyRate = state.pointToMoneyRate || 1;
             cashOutRequests = state.cashOutRequests || [];
             itemRequests = state.itemRequests || [];
-            updateIntervalDays = typeof state.updateIntervalDays === 'number' && state.updateIntervalDays >= 1 ? state.updateIntervalDays : 7;
+            updateIntervalDays = state.updateIntervalDays || 1;
             lastResetTimestamp = state.lastResetTimestamp || Date.now();
+            familyMembers = state.familyMembers || [];
+            ownerEmail = state.ownerEmail || '';
+            familyPermissions = state.familyPermissions || { allowParentEditWallet: false, allowParentChangeCode: false };
 
-            const roleLabel = currentUserRole === 'parent' ? '家長' : '小孩';
-            document.getElementById('current-account-label').textContent = `[${roleLabel}] ${currentFamilyCode}`;
-            const intervalInput = document.getElementById('update-interval-days');
-            if (intervalInput) intervalInput.value = updateIntervalDays;
-            document.getElementById('bind-child-name').value = boundChildAccount.name || '小明';
-            document.getElementById('bind-child-email').value = boundChildAccount.email || email || '';
-            const rateInput = document.getElementById('parent-point-rate');
-            if (rateInput) rateInput.value = pointToMoneyRate;
-        }
-
-        function loadData(familyCode, email, role, defaultName) {
-            currentFamilyCode = familyCode;
-            currentUserEmail = email;
-            currentUserRole = role;
-
-            const raw = localStorage.getItem(`star_task_family_${familyCode}`);
-            const state = raw ? JSON.parse(raw) : getDefaultState(defaultName, email);
-            applyState(state, defaultName, email);
-
-            const parentBtn = document.getElementById('btn-mode-parent');
-            const kidBtn = document.getElementById('btn-mode-kid');
-            const modeSwitcher = document.getElementById('mode-switcher');
-            if (modeSwitcher) modeSwitcher.classList.add('hidden');
-            if (role === 'parent') {
-                parentBtn.classList.remove('hidden');
-                kidBtn.classList.add('hidden');
-                switchMode('parent');
-            } else {
-                parentBtn.classList.add('hidden');
-                kidBtn.classList.remove('hidden');
-                switchMode('kid');
-            }
-
-            if (typeof window.cloudSyncSubscribe === 'function') {
-                window.cloudSyncSubscribe(familyCode, (remoteState) => {
-                    applyState(remoteState, defaultName, email);
-                    renderAll();
-                });
-            }
-            saveData();
-        }
-
-        function saveData() {
-            const state = {
-                tasks, pointAdjustment, checkInLogs, boundChildAccount,
-                reportSchedule, taskRequests, pendingPurchases, walletBalance, ledgerEntries,
-                pointToMoneyRate, cashOutRequests, itemRequests, updateIntervalDays, lastResetTimestamp
-            };
-            if (currentFamilyCode) {
-                try {
-                    localStorage.setItem(`star_task_family_${currentFamilyCode}`, JSON.stringify(state));
-                    localStorage.setItem('star_task_last_session', JSON.stringify({
-                        familyCode: currentFamilyCode,
-                        email: currentUserEmail,
-                        role: currentUserRole
-                    }));
-                } catch (err) {}
-                if (typeof window.cloudSyncSave === 'function') {
-                    window.cloudSyncSave(currentFamilyCode, state);
-                }
-            }
-        }
-
-        function switchMode(mode) {
-            if (mode === 'parent' && currentUserRole !== 'parent') {
-                return;
-            }
-            if (mode === 'kid' && currentUserRole !== 'kid') {
-                return;
-            }
-            const kidView = document.getElementById('view-kid');
-            const parentView = document.getElementById('view-parent');
-            const kidBtn = document.getElementById('btn-mode-kid');
-            const parentBtn = document.getElementById('btn-mode-parent');
-            if (mode === 'kid') {
-                kidView.classList.remove('hidden');
-                parentView.classList.add('hidden');
-                kidBtn.className = 'px-4 py-2 rounded-xl text-sm font-bold transition-all bg-amber-400 text-slate-900 shadow-sm cursor-pointer';
-                parentBtn.className = 'relative px-4 py-2 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
-            } else {
-                kidView.classList.add('hidden');
-                parentView.classList.remove('hidden');
-                parentBtn.className = 'relative px-4 py-2 rounded-xl text-sm font-bold transition-all bg-indigo-600 text-white shadow-sm cursor-pointer';
-                kidBtn.className = 'px-4 py-2 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
-            }
-        }
-
-        function openLoginModal() {
-            document.getElementById('login-family-code').value = currentFamilyCode;
-            document.getElementById('login-email').value = currentUserEmail;
-            document.getElementById('login-name').value = boundChildAccount.name || '';
-            const roleRadio = document.querySelector(`input[name="login-role"][value="${currentUserRole}"]`);
-            if (roleRadio) roleRadio.checked = true;
-            if (currentFamilyCode) document.getElementById('login-close-wrap').classList.remove('hidden');
-            document.getElementById('login-modal').classList.remove('hidden');
-        }
-
-        function closeLoginModal() {
-            document.getElementById('login-modal').classList.add('hidden');
-        }
-
-        function handleLogin(event) {
-            event.preventDefault();
-            const familyCode = document.getElementById('login-family-code').value.trim().toUpperCase();
-            const email = document.getElementById('login-email').value.trim().toLowerCase();
-            const name = document.getElementById('login-name').value.trim() || '小明';
-            const roleEl = document.querySelector('input[name="login-role"]:checked');
-            const role = roleEl ? roleEl.value : 'kid';
-            if (!familyCode || !email) return;
-
-            // 檢查該 Email 是否已綁定特定身份（小孩不能改登大人，大人不能改登小孩）
-            let roleRegistry = {};
-            try {
-                roleRegistry = JSON.parse(localStorage.getItem('star_task_email_roles') || '{}');
-            } catch (e) {}
-
-            if (roleRegistry[email] && roleRegistry[email] !== role) {
-                const lockedRoleName = roleRegistry[email] === 'parent' ? '家長（大人）' : '小孩';
-                showToast(`<span>🚫</span> <span>此帳號已綁定為「${lockedRoleName}」，無法改登其他身份！（若需更換請先刪除帳號）</span>`, 'info');
-                return;
-            }
-
-            // 首次登入則鎖定該 Email 的身份
-            roleRegistry[email] = role;
-            try {
-                localStorage.setItem('star_task_email_roles', JSON.stringify(roleRegistry));
-            } catch (e) {}
-
-            loadData(familyCode, email, role, name);
-            closeLoginModal();
-            showToast(`<span>✅</span> <span>已登入${role === 'parent' ? '家長端' : '小孩端'}（${familyCode}）</span>`, 'success');
-            renderAll();
-        }
-
-        function handleLogout() {
-            localStorage.removeItem('star_task_last_session');
-            currentFamilyCode = '';
-            currentUserEmail = '';
-            document.getElementById('login-close-wrap').classList.add('hidden');
-            document.getElementById('current-account-label').textContent = '未登入';
-            showToast('<span>👋</span> <span>已登出此裝置，可重新登入</span>', 'info');
-            openLoginModal();
-        }
-
-        function handleDeleteAccount() {
-            if (!currentUserEmail) return;
-            try {
-                const roleRegistry = JSON.parse(localStorage.getItem('star_task_email_roles') || '{}');
-                delete roleRegistry[currentUserEmail];
-                localStorage.setItem('star_task_email_roles', JSON.stringify(roleRegistry));
-            } catch (e) {}
-            localStorage.removeItem('star_task_last_session');
-            currentFamilyCode = '';
-            currentUserEmail = '';
-            document.getElementById('login-close-wrap').classList.add('hidden');
-            document.getElementById('current-account-label').textContent = '未登入';
-            showToast('<span>🗑️</span> <span>已刪除帳號並解除身份綁定，可重新選擇身份登入</span>', 'info');
-            openLoginModal();
-        }
-
-        // 家長直接加點 / 扣點
-        function handleDeductPoints(e) {
-            e.preventDefault();
-            const type = document.getElementById('adjust-point-type').value;
-            const reason = document.getElementById('deduct-reason').value.trim();
-            const pts = parseInt(document.getElementById('deduct-points').value, 10);
-            if (!reason || !pts) return;
-            if (type === 'add') {
-                pointAdjustment += pts;
-                const moneyEarned = Math.round(pts * pointToMoneyRate);
-                walletBalance += moneyEarned;
-                ledgerEntries.unshift({
-                    id: Date.now(),
-                    type: 'income',
-                    note: `家長加點：${reason}（+${pts} 點）`,
-                    amount: moneyEarned,
-                    time: nowTime()
-                });
-                addLog(`➕ 家長加點 +${pts} 點（原因：${reason}，記帳本 +$${moneyEarned}）`);
-                showToast(`<span>🎉</span> <span>已加點 +${pts} 點！</span>`, 'success');
-            } else {
-                pointAdjustment -= pts;
-                addLog(`➖ 家長扣點 -${pts} 點（原因：${reason}）`);
-                showToast(`<span>⚠️</span> <span>已扣除 -${pts} 點</span>`, 'info');
-            }
-            document.getElementById('deduct-reason').value = '';
-            document.getElementById('deduct-points').value = '';
-            saveData();
-            renderAll();
-        }
-
-        function checkInTask(id) {
-            const task = tasks.find(t => t.id === id);
-            if (!task || task.status !== 'todo') return;
-            task.status = 'pending';
-            addLog(`🧒 ${boundChildAccount.name} 打卡了「${task.icon} ${task.title}」，等待家長核准`);
-            saveData();
-            renderAll();
-            showToast('<span>⏳</span> <span>已送出打卡！等待家長核准發點</span>', 'info');
-        }
-
-        function approveCheckIn(id) {
-            const task = tasks.find(t => t.id === id);
-            if (!task) return;
-            task.status = 'done';
-            task.weeklyCount = (task.weeklyCount || 0) + 1;
-            const moneyEarned = Math.round(task.points * pointToMoneyRate);
-            walletBalance += moneyEarned;
-            ledgerEntries.unshift({
-                id: Date.now(),
-                type: 'income',
-                note: `任務獎勵：${task.icon} ${task.title}（+${task.points} 點）`,
-                amount: moneyEarned,
-                time: nowTime()
-            });
-            addLog(`✅ 家長核准「${task.icon} ${task.title}」，發放 +${task.points} 點（記帳本 +$${moneyEarned}）`);
-            saveData();
-            renderAll();
-            showToast(`<span>🎉</span> <span>已核准！發放 ${task.points} 點（+$${moneyEarned}）</span>`, 'success');
-        }
-
-        function rejectCheckIn(id) {
-            const task = tasks.find(t => t.id === id);
-            if (!task) return;
-            task.status = 'todo';
-            addLog(`↩️ 家長退回「${task.icon} ${task.title}」的打卡`);
-            saveData();
-            renderAll();
-        }
-
-        function resetTodayTasks() {
-            tasks.forEach(t => { t.status = 'todo'; });
-            lastResetTimestamp = Date.now();
-            addLog('🔄 家長重置了今日打卡狀態');
-            saveData();
-            renderAll();
-            showToast('<span>🔄</span> <span>今日打卡狀態已重置</span>', 'info');
-        }
-
-        function handleSaveUpdateInterval(e) {
-            e.preventDefault();
-            const days = parseInt(document.getElementById('update-interval-days').value, 10);
-            if (!days || days < 1) return;
-            updateIntervalDays = days;
-            addLog(`🔄 家長設定任務更新週期為每 ${days} 日自動更新`);
-            saveData();
-            renderAll();
-            showToast(`<span>✅</span> <span>已設定每 ${days} 日更新一次！</span>`, 'success');
-        }
-
-        function checkAutoReset() {
-            const msPerDay = 24 * 60 * 60 * 1000;
-            if (lastResetTimestamp && (Date.now() - lastResetTimestamp) >= updateIntervalDays * msPerDay) {
-                tasks.forEach(t => { t.status = 'todo'; });
+            // 檢查是否需要自動重置打卡狀態
+            const msPerDay = 86400000;
+            if (Date.now() - lastResetTimestamp >= updateIntervalDays * msPerDay) {
+                tasks.forEach(t => { if (t.status === 'approved') t.status = 'todo'; });
                 lastResetTimestamp = Date.now();
-                addLog(`🔄 系統已達 ${updateIntervalDays} 日週期，自動更新打卡狀態`);
+                addLog(`🔄 已依設定每 ${updateIntervalDays} 日自動重置任務打卡狀態`);
                 saveData();
             }
         }
 
-        // 小孩申請東西 / 願望（家長核准並設定扣點）
-        function handleKidItemRequest(e) {
-            e.preventDefault();
-            const device = document.getElementById('req-3c-device').value;
-            const mins = document.getElementById('req-3c-minutes').value;
-            const reason = document.getElementById('req-item-name').value.trim();
-            if (!mins) return;
-            const name = reason ? `${device} ${mins} 分鐘（${reason}）` : `${device} ${mins} 分鐘`;
-            itemRequests.unshift({ id: Date.now(), name, status: 'pending', costPoints: 0, time: nowTime() });
-            addLog(`📱 ${boundChildAccount.name} 申請 3C：「${name}」，等待家長審核與設定扣點`);
-            document.getElementById('req-item-name').value = '';
-            saveData();
-            renderAll();
-            showToast('<span>📱</span> <span>已送出 3C 申請給家長！</span>', 'success');
+        function saveData() {
+            if (!currentFamilyCode) return;
+            const state = {
+                tasks, pointAdjustment, checkInLogs, walletBalance, ledgerEntries,
+                pointToMoneyRate, cashOutRequests, itemRequests, updateIntervalDays, lastResetTimestamp,
+                familyMembers, ownerEmail, familyPermissions
+            };
+            try {
+                localStorage.setItem(FAMILY_STORE_PREFIX + currentFamilyCode, JSON.stringify(state));
+            } catch (e) {}
         }
 
-        function approveItemRequest(id) {
-            const req = itemRequests.find(r => r.id === id);
-            if (!req || req.status !== 'pending') return;
-            const ptsInput = document.getElementById(`item-cost-${id}`);
-            const costPts = ptsInput ? parseInt(ptsInput.value, 10) : 0;
-            if (isNaN(costPts) || costPts < 0) {
-                showToast('<span>⚠️</span> <span>請輸入正確的扣點數字</span>', 'info');
-                return;
+        function getTotalPoints() {
+            const approvedPts = tasks.filter(t => t.status === 'approved').reduce((sum, t) => sum + (Number(t.points) || 0), 0);
+            return Math.max(0, approvedPts + pointAdjustment);
+        }
+
+        function addLog(text) {
+            const time = new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            checkInLogs.unshift({ id: Date.now() + Math.random(), text, time });
+            if (checkInLogs.length > 50) checkInLogs.pop();
+        }
+
+        function addLedger(desc, amount) {
+            const time = new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            ledgerEntries.unshift({ id: Date.now() + Math.random(), desc, amount, time });
+            if (ledgerEntries.length > 50) ledgerEntries.pop();
+        }
+
+        function showToast(html, type = 'success') {
+            const el = document.getElementById('toast');
+            el.innerHTML = html;
+            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition ${
+                type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white')
+            }`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        // ==================== 登入、登出與帳號權限 ====================
+        function selectLoginRole(role) {
+            selectedLoginRole = role;
+            const pBtn = document.getElementById('role-btn-parent');
+            const kBtn = document.getElementById('role-btn-kid');
+            const emailWrap = document.getElementById('login-email-wrapper');
+            const emailInput = document.getElementById('login-email');
+            if (role === 'parent') {
+                pBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-indigo-700';
+                kBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
+                emailWrap.classList.remove('hidden');
+                emailInput.required = true;
+            } else {
+                kBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-amber-600';
+                pBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
+                emailWrap.classList.add('hidden');
+                emailInput.required = false;
             }
-            req.status = 'approved';
-            req.costPoints = costPts;
-            pointAdjustment -= costPts;
-            addLog(`✅ 家長核准申請「${req.name}」，扣除 ${costPts} 點`);
-            saveData();
-            renderAll();
-            showToast(`<span>✅</span> <span>已核准「${req.name}」並扣除 ${costPts} 點</span>`, 'success');
         }
 
-        function rejectItemRequest(id) {
-            const req = itemRequests.find(r => r.id === id);
-            if (!req) return;
-            req.status = 'rejected';
-            addLog(`↩️ 家長退回了「${req.name}」的申請`);
-            saveData();
-            renderAll();
+        function openLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+            const closeBtn = document.getElementById('close-login-btn');
+            const actions = document.getElementById('logged-in-actions');
+            const roleSwitcher = document.getElementById('login-role-switcher');
+            const loginForm = document.getElementById('login-form');
+            const kidNotice = document.getElementById('kid-locked-notice');
+
+            if (currentFamilyCode && currentUserRole) {
+                closeBtn.classList.remove('hidden');
+                if (currentUserRole === 'kid') {
+                    // 小孩模式：隱藏切換身份與登出表單，防止小孩自行切到家長端
+                    roleSwitcher.classList.add('hidden');
+                    loginForm.classList.add('hidden');
+                    actions.classList.add('hidden');
+                    kidNotice.classList.remove('hidden');
+                } else {
+                    roleSwitcher.classList.remove('hidden');
+                    loginForm.classList.remove('hidden');
+                    actions.classList.remove('hidden');
+                    kidNotice.classList.add('hidden');
+                    document.getElementById('login-family-code').value = currentFamilyCode;
+                    document.getElementById('login-name').value = currentUserName;
+                    document.getElementById('login-email').value = currentUserEmail;
+                    selectLoginRole(currentUserRole);
+                }
+            } else {
+                closeBtn.classList.add('hidden');
+                actions.classList.add('hidden');
+                roleSwitcher.classList.remove('hidden');
+                loginForm.classList.remove('hidden');
+                kidNotice.classList.add('hidden');
+                selectLoginRole('parent');
+            }
         }
 
-        // 扣點
-        function handleDeductPoints(e) {
+        function closeLoginModal() {
+            if (!currentFamilyCode) return;
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        function handleLogin(e) {
             e.preventDefault();
-            const reason = document.getElementById('deduct-reason').value.trim();
-            const pts = parseInt(document.getElementById('deduct-points').value, 10);
-            if (!reason || !pts) return;
-            pointAdjustment -= pts;
-            addLog(`➖ 家長扣點 -${pts} 點（原因：${reason}）`);
-            document.getElementById('deduct-reason').value = '';
-            document.getElementById('deduct-points').value = '';
+            const code = document.getElementById('login-family-code').value.trim().toUpperCase();
+            const name = document.getElementById('login-name').value.trim();
+            const email = selectedLoginRole === 'parent' ? document.getElementById('login-email').value.trim().toLowerCase() : '';
+            if (!code || !name) return;
+
+            if (selectedLoginRole === 'parent') {
+                const rolesMap = getEmailRolesMap();
+                if (rolesMap[email] && rolesMap[email] !== 'parent') {
+                    showToast('<span>🔒</span> <span>此帳號已綁定為小孩，無法改登家長！</span>', 'error');
+                    return;
+                }
+                rolesMap[email] = 'parent';
+                saveEmailRolesMap(rolesMap);
+            }
+
+            let state = loadFamilyState(code);
+            if (!state) {
+                if (selectedLoginRole === 'kid') {
+                    showToast('<span>⚠️</span> <span>找不到這個家庭代碼，請先由家長建立！</span>', 'error');
+                    return;
+                }
+                state = getDefaultState(email);
+            }
+
+            currentFamilyCode = code;
+            currentUserRole = selectedLoginRole;
+            currentUserName = name;
+            currentUserEmail = email;
+
+            applyFamilyState(state);
+
+            // 加入家庭成員清單（避免重複）
+            const memberId = currentUserRole === 'parent' ? currentUserEmail : `kid:${currentUserName}`;
+            if (!familyMembers.some(m => (m.role === 'parent' ? m.email : `kid:${m.name}`) === memberId)) {
+                familyMembers.push({
+                    name: currentUserName,
+                    email: currentUserEmail || memberId,
+                    role: currentUserRole,
+                    isAdmin: currentUserRole === 'parent' && currentUserEmail === ownerEmail,
+                    joinedAt: Date.now()
+                });
+            }
+
             saveData();
+            try {
+                localStorage.setItem(SESSION_KEY, JSON.stringify({
+                    code: currentFamilyCode, role: currentUserRole, name: currentUserName, email: currentUserEmail
+                }));
+            } catch (e) {}
+
+            document.getElementById('login-modal').classList.add('hidden');
+            switchViewByRole();
             renderAll();
-            showToast(`<span>⚠️</span> <span>已扣除 ${pts} 點</span>`, 'info');
+            showToast(`<span>🎉</span> <span>歡迎 ${name} 進入星星任務屋！</span>`, 'success');
         }
 
-        // 家長登記買了什麼 → 小孩核准扣款
-        function handleParentPurchase(e) {
+        function handleLogout() {
+            try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+            currentFamilyCode = '';
+            currentUserRole = null;
+            currentUserEmail = '';
+            currentUserName = '';
+            document.getElementById('kid-view').classList.add('hidden');
+            document.getElementById('parent-view').classList.add('hidden');
+            document.getElementById('current-account-label').textContent = '未登入';
+            openLoginModal();
+            showToast('<span>👋</span> <span>已登出此裝置</span>', 'info');
+        }
+
+        function handleDeleteAccount() {
+            if (currentUserEmail) {
+                const rolesMap = getEmailRolesMap();
+                delete rolesMap[currentUserEmail];
+                saveEmailRolesMap(rolesMap);
+            }
+            handleLogout();
+            showToast('<span>🗑️</span> <span>已解除此帳號身份綁定</span>', 'info');
+        }
+
+        function switchViewByRole() {
+            const kidView = document.getElementById('kid-view');
+            const parentView = document.getElementById('parent-view');
+            if (currentUserRole === 'kid') {
+                kidView.classList.remove('hidden');
+                parentView.classList.add('hidden');
+            } else {
+                parentView.classList.remove('hidden');
+                kidView.classList.add('hidden');
+            }
+            const roleLabel = isCurrentUserAdmin() ? '管理員' : (currentUserRole === 'parent' ? '家長' : '小孩');
+            document.getElementById('current-account-label').textContent = `[${roleLabel}] ${currentUserName}`;
+        }
+
+        // ==================== 任務與打卡 ====================
+        function handleAddTask(e) {
             e.preventDefault();
-            const item = document.getElementById('purchase-item').value.trim();
-            const amount = parseInt(document.getElementById('purchase-amount').value, 10);
-            if (!item || !amount) return;
-            pendingPurchases.push({ id: Date.now(), item, amount, time: nowTime() });
-            addLog(`🛒 家長登記購買「${item}」$${amount}，待小孩核准扣款`);
-            document.getElementById('purchase-item').value = '';
-            document.getElementById('purchase-amount').value = '';
+            const title = document.getElementById('new-task-title').value.trim();
+            const day = document.getElementById('new-task-day').value;
+            const points = parseInt(document.getElementById('new-task-points').value, 10) || 1;
+            if (!title) return;
+            tasks.push({ id: 't_' + Date.now(), title, points, day, status: 'todo' });
+            document.getElementById('new-task-title').value = '';
+            addLog(`➕ 新增任務「${title}」（${DAY_NAMES[day]}，${points} 點）`);
             saveData();
             renderAll();
-            showToast('<span>📨</span> <span>已送出購買項目，等待小孩核准！</span>', 'success');
+            showToast('<span>✅</span> <span>已新增任務！</span>', 'success');
         }
 
-        function approvePurchase(id) {
-            const p = pendingPurchases.find(x => x.id === id);
-            if (!p) return;
-            walletBalance -= p.amount;
-            ledgerEntries.unshift({ id: Date.now(), type: 'expense', note: `家長代購：${p.item}`, amount: p.amount, time: nowTime() });
-            pendingPurchases = pendingPurchases.filter(x => x.id !== id);
-            addLog(`✅ ${boundChildAccount.name} 已核准購買「${p.item}」，小金庫扣除 $${p.amount}`);
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
             saveData();
             renderAll();
-            showToast(`<span>💰</span> <span>已核准並記錄支出 $${p.amount}</span>`, 'success');
         }
 
-        // 記帳本
-        function handleAddLedgerEntry(e) {
+        function kidCheckIn(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t || t.status !== 'todo') return;
+            t.status = 'pending';
+            addLog(`🧒 ${currentUserName} 完成了「${t.title}」，等待家長核准`);
+            saveData();
+            renderAll();
+            showToast('<span>🚀</span> <span>已打卡！等待家長核准發點</span>', 'success');
+        }
+
+        function approveTask(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'approved';
+            const money = Math.round(t.points * pointToMoneyRate);
+            walletBalance += money;
+            addLedger(`完成任務：${t.title} (+${t.points}點)`, money);
+            addLog(`✅ 家長核准了「${t.title}」，發放 +${t.points} 點（小金庫 +$${money}）`);
+            saveData();
+            renderAll();
+            showToast(`<span>🎉</span> <span>已核准！+$${money} 已記帳</span>`, 'success');
+        }
+
+        function rejectTask(id) {
+            const t = tasks.find(x => x.id === id);
+            if (!t) return;
+            t.status = 'todo';
+            addLog(`↩️ 家長退回了「${t.title}」`);
+            saveData();
+            renderAll();
+        }
+
+        // ==================== 加點 / 扣點 / 匯率 / 餘額 ====================
+        function handleAdjustPoints(e) {
             e.preventDefault();
-            const type = document.getElementById('ledger-type').value;
-            const note = document.getElementById('ledger-note').value.trim();
-            const amount = parseInt(document.getElementById('ledger-amount').value, 10);
-            if (!note || !amount) return;
-            walletBalance += type === 'income' ? amount : -amount;
-            ledgerEntries.unshift({ id: Date.now(), type, note, amount, time: nowTime() });
-            document.getElementById('ledger-note').value = '';
-            document.getElementById('ledger-amount').value = '';
-            saveData();
-            renderAll();
-            showToast('<span>📒</span> <span>已記上一筆！</span>', 'success');
-        }
+            const type = document.getElementById('adj-type').value;
+            const pts = parseInt(document.getElementById('adj-points').value, 10) || 0;
+            const reason = document.getElementById('adj-reason').value.trim();
+            if (pts <= 0) return;
 
-        function handleSetWalletBalance(e) {
-            e.preventDefault();
-            const val = parseInt(document.getElementById('parent-set-balance').value, 10);
-            if (isNaN(val)) return;
-            walletBalance = val;
-            addLog(`💵 家長直接設定小金庫餘額為 $${val}`);
-            document.getElementById('parent-set-balance').value = '';
+            if (type === 'add') {
+                pointAdjustment += pts;
+                const money = Math.round(pts * pointToMoneyRate);
+                walletBalance += money;
+                addLedger(`家長加點：${reason} (+${pts}點)`, money);
+                addLog(`➕ 家長加點 +${pts}（${reason}），小金庫 +$${money}`);
+            } else {
+                pointAdjustment -= pts;
+                addLog(`➖ 家長扣點 -${pts}（${reason}）`);
+            }
+            document.getElementById('adj-points').value = '';
+            document.getElementById('adj-reason').value = '';
             saveData();
             renderAll();
-            showToast(`<span>✅</span> <span>已設定餘額為 $${val}</span>`, 'success');
+            showToast('<span>✅</span> <span>點數調整已完成！</span>', 'success');
         }
 
         function handleSetPointRate(e) {
             e.preventDefault();
+            if (!isCurrentUserAdmin() && !familyPermissions.allowParentEditWallet) {
+                showToast('<span>🔒</span> <span>權限不足：只有家長管理員可設定匯率！</span>', 'error');
+                return;
+            }
             const val = parseFloat(document.getElementById('parent-point-rate').value);
-            if (isNaN(val) || val <= 0) return;
+            if (!val || val <= 0) return;
             pointToMoneyRate = val;
-            addLog(`🪙 家長設定點數匯率：1 點 = $${val} 元`);
+            addLog(`💱 家長更新點數匯率為：1 點 = $${val}`);
             saveData();
             renderAll();
-            showToast(`<span>✅</span> <span>已設定 1 點 = $${val} 元</span>`, 'success');
+            showToast(`<span>✅</span> <span>匯率已更新為 1 點 = $${val}</span>`, 'success');
         }
 
+        function handleSetWalletBalance(e) {
+            e.preventDefault();
+            if (!isCurrentUserAdmin() && !familyPermissions.allowParentEditWallet) {
+                showToast('<span>🔒</span> <span>權限不足：只有家長管理員可直接設定餘額！</span>', 'error');
+                return;
+            }
+            const val = parseInt(document.getElementById('parent-set-balance').value, 10);
+            if (isNaN(val) || val < 0) return;
+
+            if (val < walletBalance) {
+                pendingWalletNewVal = val;
+                const diff = walletBalance - val;
+                document.getElementById('confirm-wallet-msg').textContent = `目前餘額 $${walletBalance} → 新餘額 $${val}，將減少 $${diff} 並寫入記帳本。`;
+                document.getElementById('confirm-wallet-modal').classList.remove('hidden');
+            } else if (val > walletBalance) {
+                const diff = val - walletBalance;
+                addLedger(`家長調整餘額（原 $${walletBalance} → 新 $${val}）`, diff);
+                walletBalance = val;
+                addLog(`🐷 家長將小金庫調整為 $${val}`);
+                document.getElementById('parent-set-balance').value = '';
+                saveData();
+                renderAll();
+                showToast('<span>✅</span> <span>餘額已更新並記帳！</span>', 'success');
+            }
+        }
+
+        function closeConfirmWalletModal() {
+            pendingWalletNewVal = null;
+            document.getElementById('confirm-wallet-modal').classList.add('hidden');
+        }
+
+        function confirmApplyWalletBalance() {
+            if (pendingWalletNewVal === null) return;
+            const diff = walletBalance - pendingWalletNewVal;
+            addLedger(`家長調整餘額（原 $${walletBalance} → 新 $${pendingWalletNewVal}）`, -diff);
+            walletBalance = pendingWalletNewVal;
+            addLog(`🐷 家長確認減少小金庫餘額 -$${diff}（新餘額 $${walletBalance}）`);
+            document.getElementById('parent-set-balance').value = '';
+            closeConfirmWalletModal();
+            saveData();
+            renderAll();
+            showToast('<span>✅</span> <span>已扣除餘額並寫入記帳本！</span>', 'success');
+        }
+
+        function handleUpdateInterval(e) {
+            e.preventDefault();
+            const days = parseInt(document.getElementById('update-interval-days').value, 10) || 1;
+            updateIntervalDays = Math.max(1, days);
+            addLog(`🔄 設定任務每 ${updateIntervalDays} 日自動重置`);
+            saveData();
+            renderAll();
+            showToast('<span>✅</span> <span>更新週期已儲存！</span>', 'success');
+        }
+
+        // ==================== 換錢申請 & 3C 使用申請 ====================
         function updateCashOutPreview() {
             const pts = parseInt(document.getElementById('cashout-points').value, 10) || 0;
             const money = Math.round(pts * pointToMoneyRate);
-            const previewEl = document.getElementById('cashout-preview');
-            if (previewEl) previewEl.textContent = `可兌換：$${money} 元`;
+            document.getElementById('cashout-preview').textContent = `可兌換金額：$${money}（1 點 = $${pointToMoneyRate}）`;
         }
 
-        function handleKidCashOut(e) {
+        function handleCashOutRequest(e) {
             e.preventDefault();
-            const pts = parseInt(document.getElementById('cashout-points').value, 10);
-            if (!pts || pts <= 0) return;
+            const pts = parseInt(document.getElementById('cashout-points').value, 10) || 0;
+            if (pts <= 0) return;
             if (pts > getTotalPoints()) {
-                showToast('<span>⚠️</span> <span>目前點數不足以兌換喔！</span>', 'info');
+                showToast('<span>⚠️</span> <span>點數不足，無法申請兌換！</span>', 'error');
                 return;
             }
-            const amount = Math.round(pts * pointToMoneyRate);
-            cashOutRequests.unshift({
-                id: Date.now(),
-                points: pts,
-                amount,
-                status: 'pending',
-                time: nowTime()
-            });
-            addLog(`💱 ${boundChildAccount.name} 申請換錢：${pts} 點（$${amount} 元），等待家長給錢`);
+            const money = Math.round(pts * pointToMoneyRate);
+            cashOutRequests.push({ id: 'co_' + Date.now(), kidName: currentUserName, points: pts, money, status: 'pending' });
+            addLog(`💵 ${currentUserName} 申請兌換 ${pts} 點（$${money}）`);
             document.getElementById('cashout-points').value = '';
             updateCashOutPreview();
             saveData();
             renderAll();
-            showToast('<span>📩</span> <span>已送出換錢申請，等待家長給錢！</span>', 'success');
+            showToast('<span>✅</span> <span>換錢申請已送出！等待家長給錢</span>', 'success');
         }
 
-        function confirmCashOutPaid(id) {
+        function markCashOutPaid(id) {
             const req = cashOutRequests.find(r => r.id === id);
-            if (!req || req.status !== 'pending') return;
-            req.status = 'paid';
-            req.paidAt = nowTime();
+            if (!req) return;
             pointAdjustment -= req.points;
-            walletBalance -= req.amount;
-            ledgerEntries.unshift({
-                id: Date.now(),
-                type: 'expense',
-                note: `點數換現金（${req.points} 點）`,
-                amount: req.amount,
-                time: nowTime()
-            });
-            addLog(`✅ 家長已給錢：${req.points} 點兌換 $${req.amount} 元`);
+            walletBalance = Math.max(0, walletBalance - req.money);
+            addLedger(`已換現金：扣除 ${req.points} 點`, -req.money);
+            addLog(`✅ 家長已給錢 $${req.money}（扣除 ${req.points} 點）`);
+            cashOutRequests = cashOutRequests.filter(r => r.id !== id);
             saveData();
             renderAll();
-            showToast(`<span>💰</span> <span>已標記給錢完成（-$${req.amount} / -${req.points} 點）</span>`, 'success');
+            showToast('<span>💵</span> <span>已確認給錢並完成記帳！</span>', 'success');
         }
 
         function rejectCashOut(id) {
-            const req = cashOutRequests.find(r => r.id === id);
-            if (!req) return;
             cashOutRequests = cashOutRequests.filter(r => r.id !== id);
-            addLog(`↩️ 家長退回換錢申請：${req.points} 點（$${req.amount} 元）`);
             saveData();
             renderAll();
         }
 
-        function saveSchedule() {
-            reportSchedule.day = document.getElementById('report-day').value;
-            reportSchedule.time = document.getElementById('report-time').value;
+        function handleKidItemRequest(e) {
+            e.preventDefault();
+            const device = document.getElementById('req-device').value;
+            const minutes = document.getElementById('req-minutes').value;
+            const reason = document.getElementById('req-item-name').value.trim();
+            const title = reason ? `${device} ${minutes} 分鐘（${reason}）` : `${device} ${minutes} 分鐘`;
+            itemRequests.push({ id: 'req_' + Date.now(), kidName: currentUserName, title, status: 'pending' });
+            addLog(`📱 ${currentUserName} 申請使用 ${title}`);
+            document.getElementById('req-item-name').value = '';
             saveData();
-            renderWeeklyReport();
+            renderAll();
+            showToast('<span>✅</span> <span>3C 申請已送出！</span>', 'success');
         }
 
-        function getEmailTextContent() {
-            const lines = tasks.map(t => `- ${t.icon} ${t.title}：完成 ${t.weeklyCount || 0} 次（共 ${(t.weeklyCount || 0) * t.points} 點）`);
-            return [
-                `【星光親子任務屋｜每週統計報表】`,
-                `小孩暱稱：${boundChildAccount.name}`,
-                `自動結算排程：每${reportSchedule.day} ${reportSchedule.time}`,
-                `--------------------------------`,
-                ...(lines.length ? lines : ['- 本週尚無任務紀錄']),
-                `家長點數調整：${pointAdjustment >= 0 ? '+' : ''}${pointAdjustment} 點`,
-                `--------------------------------`,
-                `本週總點數：${getTotalPoints()} 點`,
-                `目前小金庫餘額：$${walletBalance} 元`
-            ].join('\n');
+        function approveItemRequest(id) {
+            const req = itemRequests.find(r => r.id === id);
+            if (!req) return;
+            const costInput = document.getElementById('cost-' + id);
+            const cost = parseInt(costInput ? costInput.value : '0', 10) || 0;
+            if (cost > 0) pointAdjustment -= cost;
+            addLog(`✅ 家長核准 3C 申請「${req.title}」（扣除 ${cost} 點）`);
+            itemRequests = itemRequests.filter(r => r.id !== id);
+            saveData();
+            renderAll();
+            showToast(`<span>✅</span> <span>已核准並扣除 ${cost} 點！</span>`, 'success');
         }
 
-        function copyEmailReport() {
-            const text = getEmailTextContent();
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('<span>📋</span> <span>週報內容已複製！</span>', 'success');
+        function rejectItemRequest(id) {
+            itemRequests = itemRequests.filter(r => r.id !== id);
+            saveData();
+            renderAll();
         }
 
-        function showToast(htmlContent, type = 'info') {
-            let toast = document.getElementById('app-toast');
-            if (!toast) {
-                toast = document.createElement('div');
-                toast.id = 'app-toast';
-                document.body.appendChild(toast);
-            }
-            const colorClass = type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white';
-            toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colorClass}`;
-            toast.innerHTML = htmlContent;
-            toast.style.opacity = '1';
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
-        }
-
-        function updateBadge() {
-            const pendingCount = tasks.filter(t => t.status === 'pending').length + taskRequests.length + cashOutRequests.filter(r => r.status === 'pending').length + itemRequests.filter(r => r.status === 'pending').length;
-            const badge = document.getElementById('parent-notification-badge');
-            if (pendingCount > 0) {
-                badge.textContent = pendingCount;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-        }
-
-        function renderTasks() {
-            document.getElementById('kid-total-points').textContent = getTotalPoints();
-            document.getElementById('kid-greeting-name').textContent = `👋 ${boundChildAccount.name}，加油喔！`;
-            const list = document.getElementById('kid-tasks-list');
-            if (!tasks.length) {
-                list.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">目前還沒有任務，請家長在後台新增喔！</div>`;
+        // ==================== 管理員與家庭代碼 ====================
+        function handleChangeFamilyCode(e) {
+            e.preventDefault();
+            if (!isCurrentUserAdmin() && !familyPermissions.allowParentChangeCode) {
+                showToast('<span>🔒</span> <span>只有家長管理員可以更改家庭代碼！</span>', 'error');
                 return;
             }
-            list.innerHTML = tasks.map(t => {
-                let btn = `<button onclick="checkInTask(${t.id})" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">✋ 簽到打卡</button>`;
-                if (t.status === 'pending') {
-                    btn = `<span class="bg-sky-100 text-sky-700 font-bold px-3 py-2 rounded-xl text-xs">⏳ 待家長核准</span>`;
-                } else if (t.status === 'done') {
-                    btn = `<span class="bg-emerald-100 text-emerald-700 font-bold px-3 py-2 rounded-xl text-xs">✅ 今日已完成</span>`;
-                }
-                return `
-                    <div class="card-hover bg-amber-50/60 border border-amber-200/70 rounded-2xl p-4 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <span class="text-3xl">${t.icon}</span>
-                            <div>
-                                <div class="font-bold text-slate-800 text-sm">${t.title}</div>
-                                <div class="text-xs font-bold text-amber-600">+${t.points} 點</div>
-                            </div>
-                        </div>
-                        ${btn}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderParentTasks() {
-            const pendingEl = document.getElementById('parent-pending-checkins');
-            const pending = tasks.filter(t => t.status === 'pending');
-            pendingEl.innerHTML = pending.length ? pending.map(t => `
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 font-bold text-sm">
-                        <span class="text-2xl">${t.icon}</span>
-                        <span>${t.title}（+${t.points} 點）</span>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="approveCheckIn(${t.id})" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">✅ 核准發點</button>
-                        <button onclick="rejectCheckIn(${t.id})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">退回</button>
-                    </div>
-                </div>
-            `).join('') : `<p class="text-xs text-slate-400">目前沒有待審核的打卡。</p>`;
-
-            const listEl = document.getElementById('parent-tasks-list');
-            listEl.innerHTML = tasks.length ? tasks.map(t => `
-                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
-                    <span class="text-sm font-bold">${t.icon} ${t.title} <span class="text-indigo-600 ml-1">+${t.points} 點</span></span>
-                    <button onclick="deleteTask(${t.id})" class="text-xs text-rose-500 hover:underline font-bold cursor-pointer">刪除</button>
-                </div>
-            `).join('') : `<p class="text-xs text-slate-400">尚未新增任務。</p>`;
-        }
-
-        function renderTaskRequests() {
-            const el = document.getElementById('parent-task-requests');
-            el.innerHTML = taskRequests.length ? taskRequests.map(r => `
-                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div class="text-sm font-bold text-slate-800">💡 ${r.title}</div>
-                    <div class="flex items-center gap-2">
-                        <input type="number" id="req-pts-${r.id}" value="${r.points}" min="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-center">
-                        <button onclick="approveTaskRequest(${r.id})" class="bg-sky-500 hover:bg-sky-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">核准加入</button>
-                        <button onclick="rejectTaskRequest(${r.id})" class="bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">退回</button>
-                    </div>
-                </div>
-            `).join('') : `<p class="text-xs text-slate-400">目前沒有小孩提出的新任務申請。</p>`;
-        }
-
-        function renderPendingPurchases() {
-            const sec = document.getElementById('kid-pending-purchases-section');
-            const list = document.getElementById('kid-pending-purchases-list');
-            if (!pendingPurchases.length) {
-                sec.classList.add('hidden');
+            const newCode = document.getElementById('change-family-code-input').value.trim().toUpperCase();
+            if (!newCode) return;
+            if (loadFamilyState(newCode)) {
+                showToast('<span>⚠️</span> <span>這個代碼已被使用，請換一個！</span>', 'error');
                 return;
             }
-            sec.classList.remove('hidden');
-            list.innerHTML = pendingPurchases.map(p => `
-                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div class="text-sm font-bold text-rose-800">🛒 ${p.item} — <span class="text-lg font-black">$${p.amount}</span></div>
-                    <button onclick="approvePurchase(${p.id})" class="bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">✅ 核准扣款</button>
-                </div>
-            `).join('');
+            currentFamilyCode = newCode;
+            saveData();
+            try {
+                localStorage.setItem(SESSION_KEY, JSON.stringify({
+                    code: currentFamilyCode, role: currentUserRole, name: currentUserName, email: currentUserEmail
+                }));
+            } catch (e) {}
+            document.getElementById('change-family-code-input').value = '';
+            renderAll();
+            showToast(`<span>✅</span> <span>家庭代碼已改為 ${newCode}</span>`, 'success');
         }
 
-        function renderCashOut() {
-            const rateBadge = document.getElementById('kid-point-rate-badge');
-            if (rateBadge) rateBadge.textContent = `1 點 = $${pointToMoneyRate} 元`;
-
-            const kidList = document.getElementById('kid-cashout-list');
-            if (kidList) {
-                kidList.innerHTML = cashOutRequests.slice(0, 5).map(r => `
-                    <div class="flex items-center justify-between bg-amber-50/70 border border-amber-100 rounded-xl px-4 py-2 text-xs">
-                        <span class="font-bold text-slate-700">💱 ${r.points} 點 → $${r.amount} 元 <span class="text-slate-400 font-normal ml-1">${r.time}</span></span>
-                        <span class="font-bold ${r.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}">
-                            ${r.status === 'paid' ? '✅ 家長已給錢' : '⏳ 等待家長給錢'}
-                        </span>
-                    </div>
-                `).join('');
+        function handleTogglePermission(key, val) {
+            if (!isCurrentUserAdmin()) {
+                showToast('<span>🔒</span> <span>只有家長管理員可以調整權限！</span>', 'error');
+                return;
             }
+            familyPermissions[key] = val;
+            addLog('🔐 家長管理員更新了權限設定');
+            saveData();
+            renderAll();
+            showToast('<span>✅</span> <span>權限設定已儲存！</span>', 'success');
+        }
 
-            const parentList = document.getElementById('parent-cashout-requests');
-            if (parentList) {
-                const pending = cashOutRequests.filter(r => r.status === 'pending');
-                parentList.innerHTML = pending.length ? pending.map(r => `
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm font-bold text-emerald-900">
-                            💱 申請換錢：<span class="text-amber-700">${r.points} 點</span> → <span class="text-lg font-black text-emerald-700">$${r.amount} 元</span>
-                            <span class="block text-xs text-slate-500 font-normal mt-0.5">${r.time}</span>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="confirmCashOutPaid(${r.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">✅ 已給錢</button>
-                            <button onclick="rejectCashOut(${r.id})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs cursor-pointer">退回</button>
-                        </div>
-                    </div>
-                `).join('') : `<p class="text-xs text-slate-400">目前沒有待發放的換錢申請。</p>`;
+        function removeFamilyMember(email) {
+            if (!isCurrentUserAdmin()) {
+                showToast('<span>🔒</span> <span>只有家長管理員可以移除成員！</span>', 'error');
+                return;
             }
+            if (email === ownerEmail) return;
+            familyMembers = familyMembers.filter(m => m.email !== email);
+            saveData();
+            renderAll();
+            showToast('<span>✅</span> <span>已移除該成員</span>', 'success');
         }
 
-        function renderWallet() {
-            const balEl = document.getElementById('kid-wallet-balance');
-            if (balEl) balEl.textContent = walletBalance;
-            const listEl = document.getElementById('ledger-list');
-            if (!listEl) return;
-            listEl.innerHTML = ledgerEntries.length ? ledgerEntries.map(entry => `
-                <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs">
-                    <div>
-                        <span class="font-bold text-slate-700">${entry.note}</span>
-                        <span class="text-slate-400 ml-1">${entry.time || ''}</span>
-                    </div>
-                    <span class="font-black ${entry.type === 'income' ? 'text-emerald-600' : 'text-rose-500'}">
-                        ${entry.type === 'income' ? '+' : '-'}$${entry.amount}
-                    </span>
-                </div>
-            `).join('') : `<p class="text-xs text-slate-400 text-center py-4">目前還沒有記帳紀錄喔！</p>`;
-        }
-
-        function renderLogs() {
-            const el = document.getElementById('parent-logs-list');
-            if (!el) return;
-            el.innerHTML = checkInLogs.length ? checkInLogs.map(log => `
-                <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-4 py-2 text-xs">
-                    <span class="text-slate-700 font-medium">${log.text}</span>
-                    <span class="text-slate-400 shrink-0 ml-2">${log.time}</span>
-                </div>
-            `).join('') : `<p class="text-xs text-slate-400 text-center py-4">目前還沒有任何通知紀錄。</p>`;
-        }
-
-        function renderItemRequests() {
-            const kidList = document.getElementById('kid-item-requests-list');
-            if (kidList) {
-                kidList.innerHTML = itemRequests.slice(0, 6).map(r => {
-                    let statusBadge = `<span class="text-amber-600 font-bold">⏳ 待家長審核</span>`;
-                    if (r.status === 'approved') statusBadge = `<span class="text-emerald-600 font-bold">✅ 已核准（-${r.costPoints} 點）</span>`;
-                    if (r.status === 'rejected') statusBadge = `<span class="text-rose-500 font-bold">↩️ 已退回</span>`;
-                    return `
-                        <div class="flex items-center justify-between bg-purple-50/70 border border-purple-100 rounded-xl px-4 py-2 text-xs">
-                            <span class="font-bold text-slate-700">🎁 ${r.name} <span class="text-slate-400 font-normal ml-1">${r.time || ''}</span></span>
-                            ${statusBadge}
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            const parentList = document.getElementById('parent-item-requests');
-            if (parentList) {
-                const pending = itemRequests.filter(r => r.status === 'pending');
-                parentList.innerHTML = pending.length ? pending.map(r => `
-                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm font-bold text-purple-900">🎁 ${r.name} <span class="block text-xs text-slate-500 font-normal">${r.time || ''}</span></div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-slate-600">扣</span>
-                            <input type="number" id="item-cost-${r.id}" value="10" min="0" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-center bg-white">
-                            <span class="text-xs font-bold text-slate-600">點</span>
-                            <button onclick="approveItemRequest(${r.id})" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">✅ 核准扣點</button>
-                            <button onclick="rejectItemRequest(${r.id})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">退回</button>
-                        </div>
-                    </div>
-                `).join('') : `<p class="text-xs text-slate-400">目前沒有小孩申請的東西或願望。</p>`;
-            }
-        }
-
-        function renderWeeklyReport() {
-            const badge = document.getElementById('next-reset-badge');
-            if (badge) badge.textContent = `每 ${updateIntervalDays} 日更新一次`;
-        }
-
+        // ==================== 畫面渲染 ====================
         function renderAll() {
-            checkAutoReset();
-            renderTasks();
-            renderParentTasks();
-            renderTaskRequests();
-            renderItemRequests();
-            renderPendingPurchases();
-            renderCashOut();
-            renderWallet();
-            renderLogs();
-            renderWeeklyReport();
-            updateBadge();
+            const totalPts = getTotalPoints();
+            const todayIdx = String(new Date().getDay());
+
+            // 小孩端數據
+            document.getElementById('kid-total-points').textContent = totalPts;
+            document.getElementById('kid-wallet-balance').textContent = walletBalance;
+            document.getElementById('kid-rate-hint').textContent = `1 點 = $${pointToMoneyRate}`;
+            document.getElementById('kid-today-label').textContent = DAY_NAMES[todayIdx];
+
+            const todayTasks = tasks.filter(t => t.day === 'all' || t.day === todayIdx);
+            document.getElementById('kid-task-count').textContent = `${todayTasks.length} 項任務`;
+            document.getElementById('kid-tasks-list').innerHTML = todayTasks.length ? todayTasks.map(t => {
+                const statusHtml = t.status === 'approved'
+                    ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-extrabold">✅ 已完成 +${t.points}</span>`
+                    : (t.status === 'pending'
+                        ? `<span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-700 text-xs font-extrabold">⏳ 待家長核准</span>`
+                        : `<button type="button" onclick="kidCheckIn('${t.id}')" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm cursor-pointer">完成打卡</button>`);
+                return `
+                    <div class="flex items-center justify-between gap-2 p-4 rounded-2xl border border-slate-100 bg-amber-50/40">
+                        <div>
+                            <div class="font-extrabold text-sm text-slate-800">${t.title}</div>
+                            <div class="text-[11px] font-bold text-amber-600 mt-0.5">⭐ +${t.points} 點（${DAY_NAMES[t.day]}）</div>
+                        </div>
+                        ${statusHtml}
+                    </div>`;
+            }).join('') : `<p class="text-sm text-slate-400 col-span-2">今天沒有指定任務，去休息吧！</p>`;
+
+            // 家長端數據
+            document.getElementById('parent-total-points').textContent = totalPts;
+            document.getElementById('parent-wallet-balance').textContent = walletBalance;
+            document.getElementById('parent-rate-display').textContent = pointToMoneyRate;
+            document.getElementById('parent-point-rate').value = pointToMoneyRate;
+            document.getElementById('update-interval-days').value = updateIntervalDays;
+
+            const pendingTasks = tasks.filter(t => t.status === 'pending');
+            document.getElementById('parent-pending-total').textContent = pendingTasks.length + cashOutRequests.length + itemRequests.length;
+
+            document.getElementById('pending-tasks-list').innerHTML = pendingTasks.length ? pendingTasks.map(t => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-100">
+                    <div class="text-sm font-bold text-slate-800">⭐ ${t.title} <span class="text-amber-600">(+${t.points}點)</span></div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="approveTask('${t.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">✅ 核准發點</button>
+                        <button type="button" onclick="rejectTask('${t.id}')" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">退回</button>
+                    </div>
+                </div>`).join('') : `<p class="text-xs text-slate-400 font-bold">目前沒有待核准的打卡</p>`;
+
+            document.getElementById('pending-cashout-list').innerHTML = cashOutRequests.length ? cashOutRequests.map(r => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
+                    <div class="text-sm font-bold text-slate-800">${r.kidName} 想換 <span class="text-emerald-700">$${r.money}</span> (${r.points}點)</div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="markCashOutPaid('${r.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">✅ 已給錢</button>
+                        <button type="button" onclick="rejectCashOut('${r.id}')" class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">退回</button>
+                    </div>
+                </div>`).join('') : `<p class="text-xs text-slate-400 font-bold">目前沒有換錢申請</p>`;
+
+            document.getElementById('pending-requests-list').innerHTML = itemRequests.length ? itemRequests.map(r => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-sky-50 border border-sky-100">
+                    <div class="text-sm font-bold text-slate-800">${r.kidName}：${r.title}</div>
+                    <div class="flex items-center gap-1.5">
+                        <input type="number" id="cost-${r.id}" value="5" min="0" class="w-14 px-2 py-1 rounded-lg border border-sky-200 text-xs font-bold text-center">
+                        <span class="text-[11px] font-bold text-slate-500">點</span>
+                        <button type="button" onclick="approveItemRequest('${r.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-extrabold cursor-pointer">核准扣點</button>
+                        <button type="button" onclick="rejectItemRequest('${r.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">退回</button>
+                    </div>
+                </div>`).join('') : `<p class="text-xs text-slate-400 font-bold">目前沒有 3C 申請</p>`;
+
+            document.getElementById('parent-tasks-list').innerHTML = tasks.map(t => `
+                <div class="flex items-center justify-between p-3 rounded-2xl border border-slate-100 bg-slate-50/70">
+                    <div class="text-sm font-bold text-slate-800">${t.title} <span class="text-xs text-amber-600">(${DAY_NAMES[t.day]}・${t.points}點)</span></div>
+                    <button type="button" onclick="deleteTask('${t.id}')" class="text-xs font-bold text-rose-500 hover:text-rose-700 cursor-pointer">刪除</button>
+                </div>`).join('');
+
+            // 記帳本 & 異動紀錄
+            const ledgerHtml = ledgerEntries.length ? ledgerEntries.map(l => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-bold">
+                    <div>
+                        <div class="text-slate-700">${l.desc}</div>
+                        <div class="text-[10px] text-slate-400">${l.time}</div>
+                    </div>
+                    <span class="${l.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${l.amount >= 0 ? '+' : ''}$${l.amount}</span>
+                </div>`).join('') : `<p class="text-xs text-slate-400 font-bold">尚無記帳紀錄</p>`;
+            document.getElementById('kid-ledger-list').innerHTML = ledgerHtml;
+            document.getElementById('parent-ledger-list').innerHTML = ledgerHtml;
+
+            document.getElementById('parent-logs-list').innerHTML = checkInLogs.length ? checkInLogs.map(l => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs font-bold">
+                    <div class="text-slate-700">${l.text}</div>
+                    <div class="text-[10px] text-slate-400">${l.time}</div>
+                </div>`).join('') : `<p class="text-xs text-slate-400 font-bold">尚無異動紀錄</p>`;
+
+            renderFamilyMembers();
         }
 
+        function renderFamilyMembers() {
+            const el = document.getElementById('family-members-list');
+            const badge = document.getElementById('my-admin-badge');
+            const permPanel = document.getElementById('admin-permissions-panel');
+            const isAdmin = isCurrentUserAdmin();
+
+            if (badge) {
+                badge.textContent = isAdmin ? '👑 你是家長管理員' : '👨‍👩‍👧 一般家長';
+                badge.className = isAdmin
+                    ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800'
+                    : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+            }
+            if (permPanel) {
+                if (isAdmin) {
+                    permPanel.classList.remove('hidden');
+                    document.getElementById('perm-allow-wallet').checked = !!familyPermissions.allowParentEditWallet;
+                    document.getElementById('perm-allow-code').checked = !!familyPermissions.allowParentChangeCode;
+                } else {
+                    permPanel.classList.add('hidden');
+                }
+            }
+            if (!el) return;
+            el.innerHTML = familyMembers.length ? familyMembers.map(m => {
+                const isMemberAdmin = m.role === 'parent' && m.email === ownerEmail;
+                const removeBtn = (isAdmin && !isMemberAdmin)
+                    ? `<button type="button" onclick="removeFamilyMember('${m.email}')" class="ml-1 text-rose-500 hover:text-rose-700 font-black cursor-pointer" title="移除成員">✕</button>`
+                    : '';
+                return `
+                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold ${isMemberAdmin ? 'bg-amber-200 text-amber-900 border border-amber-300' : (m.role === 'parent' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-800')}">
+                        ${isMemberAdmin ? '👑' : (m.role === 'parent' ? '👨‍👩‍👧' : '🧒')} ${m.name} ${isMemberAdmin ? '(管理員)' : ''} ${removeBtn}
+                    </span>`;
+            }).join('') : `<span class="text-xs text-slate-400">尚未有成員紀錄</span>`;
+        }
+
+        // ==================== 初始化 ====================
         window.onload = function () {
             try {
-                const lastSessionRaw = localStorage.getItem('star_task_last_session');
-                if (lastSessionRaw) {
-                    const lastSession = JSON.parse(lastSessionRaw);
-                    if (lastSession && lastSession.familyCode && lastSession.email) {
-                        loadData(lastSession.familyCode, lastSession.email, lastSession.role || 'kid');
-                        closeLoginModal();
+                const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+                if (saved && saved.code && saved.role) {
+                    const state = loadFamilyState(saved.code);
+                    if (state) {
+                        currentFamilyCode = saved.code;
+                        currentUserRole = saved.role;
+                        currentUserName = saved.name;
+                        currentUserEmail = saved.email || '';
+                        applyFamilyState(state);
+                        switchViewByRole();
                         renderAll();
                         return;
                     }
                 }
             } catch (e) {}
             openLoginModal();
-            renderAll();
         };
     </script>
 </body>
