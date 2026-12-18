@@ -342,6 +342,7 @@
         const SESSION_KEY = 'star_task_active_session_v1';
         const FAMILY_STORE_PREFIX = 'star_task_family_v1_';
         const EMAIL_ROLE_KEY = 'star_task_email_roles_v1';
+        const EMAIL_NAME_KEY = 'star_task_email_names_v1';
         const DAY_NAMES = { 'all': '每天', '0': '星期日', '1': '星期一', '2': '星期二', '3': '星期三', '4': '星期四', '5': '星期五', '6': '星期六' };
 
         let selectedLoginRole = 'parent';
@@ -397,6 +398,13 @@
         }
         function saveEmailRolesMap(map) {
             try { localStorage.setItem(EMAIL_ROLE_KEY, JSON.stringify(map)); } catch (e) {}
+        }
+
+        function getEmailNamesMap() {
+            try { return JSON.parse(localStorage.getItem(EMAIL_NAME_KEY) || '{}'); } catch (e) { return {}; }
+        }
+        function saveEmailNamesMap(map) {
+            try { localStorage.setItem(EMAIL_NAME_KEY, JSON.stringify(map)); } catch (e) {}
         }
 
         function loadFamilyState(code) {
@@ -545,8 +553,15 @@
                     showToast('<span>🔒</span> <span>此帳號已綁定為小孩，無法改登家長！</span>', 'error');
                     return;
                 }
+                const namesMap = getEmailNamesMap();
+                if (namesMap[email] && namesMap[email] !== name) {
+                    showToast(`<span>🔒</span> <span>此帳號已綁定稱謂「${namesMap[email]}」，每個帳號只能有 1 個稱謂！</span>`, 'error');
+                    return;
+                }
                 rolesMap[email] = 'parent';
                 saveEmailRolesMap(rolesMap);
+                namesMap[email] = name;
+                saveEmailNamesMap(namesMap);
             }
 
             let state = loadFamilyState(code);
@@ -608,9 +623,12 @@
                 const rolesMap = getEmailRolesMap();
                 delete rolesMap[currentUserEmail];
                 saveEmailRolesMap(rolesMap);
+                const namesMap = getEmailNamesMap();
+                delete namesMap[currentUserEmail];
+                saveEmailNamesMap(namesMap);
             }
             handleLogout();
-            showToast('<span>🗑️</span> <span>已解除此帳號身份綁定</span>', 'info');
+            showToast('<span>🗑️</span> <span>已解除此帳號身份與稱謂綁定</span>', 'info');
         }
 
         function switchViewByRole() {
