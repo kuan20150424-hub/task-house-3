@@ -307,8 +307,8 @@
                     <input type="text" id="login-family-code" required placeholder="例如：STAR2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-400">
                 </div>
                 <div id="login-email-wrapper">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">家長 Email 帳號（小孩免填）</label>
-                    <input type="email" id="login-email" placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Email 帳號（家長與小孩各自用不同信箱）</label>
+                    <input type="email" id="login-email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">顯示暱稱</label>
@@ -336,6 +336,109 @@
 
     <!-- Toast 提示 -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition"></div>
+
+    <!-- 確認減少小金庫餘額視窗 -->
+    <div id="confirm-wallet-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl space-y-4 fade-in">
+            <h3 class="text-lg font-black text-rose-600">⚠️ 確認減少小金庫餘額？</h3>
+            <p id="confirm-wallet-msg" class="text-sm font-bold text-slate-600"></p>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeConfirmWalletModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer">取消</button>
+                <button type="button" onclick="confirmApplyWalletBalance()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm cursor-pointer">確認扣除</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 雲端同步狀態
+        let db = null;
+        let auth = null;
+        let cloudUser = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'star-task-tracker';
+        let unsubscribeFamily = null;
+        let isApplyingRemoteUpdate = false;
+
+        async function initCloudSync() {
+            const badge = document.getElementById('sync-status-badge');
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    if (badge) badge.textContent = '🟡 僅本機模式';
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    cloudUser = cred.user;
+                }
+                if (badge) badge.textContent = '🟢 雲端即時同步中';
+                if (currentFamilyCode) subscribeToFamily(currentFamilyCode);
+            } catch (err) {
+                console.error('Cloud init error:', err);
+                if (badge) badge.textContent = '🟡 僅本機模式';
+            }
+        }
+
+        function subscribeToFamily(code) {
+            if (!db || !cloudUser || !code) return;
+            if (unsubscribeFamily) unsubscribeFamily();
+            const familyRef = doc(db, 'artifacts', appId, 'public', 'data', 'families', code);
+            unsubscribeFamily = onSnapshot(familyRef, (snap) => {
+                if (snap.exists()) {
+                    const remoteState = snap.data();
+                    isApplyingRemoteUpdate = true;
+                    applyFamilyState(remoteState);
+                    try {
+                        localStorage.setItem(FAMILY_STORE_PREFIX + code, JSON.stringify(remoteState));
+                    } catch (e) {}
+                    renderAll();
+                    isApplyingRemoteUpdate = false;
+                }
+            }, (err) => {
+                console.error('Snapshot error:', err);
+            });
+        }
+
+        async function cloudSyncSave(code, state) {
+            if (!db || !cloudUser || !code || isApplyingRemoteUpdate) return;
+            try {
+                const familyRef = doc(db, 'artifacts', appId, 'public', 'data', 'families', code);
+                await setDoc(familyRef, state);
+            } catch (err) {
+                console.error('Cloud save error:', err);
+            }
+        }
+
+        async function cloudLoadFamilyState(code) {
+            if (!db || !cloudUser || !code) return null;
+            try {
+                const familyRef = doc(db, 'artifacts', appId, 'public', 'data', 'families', code);
+                const snap = await getDoc(familyRef);
+                if (snap.exists()) return snap.data();
+            } catch (err) {
+                console.error('Cloud load error:', err);
+            }
+            return null;
+        }
+
+        // 暴露給全域腳本呼叫
+        window.initCloudSync = initCloudSync;
+        window.subscribeToFamily = subscribeToFamily;
+        window.cloudSyncSave = cloudSyncSave;
+        window.cloudLoadFamilyState = cloudLoadFamilyState;
+
+        initCloudSync();
+    </script>
 
     <script>
         // ==================== 全域狀態與常數 ====================
@@ -450,53 +553,72 @@
             try {
                 localStorage.setItem(FAMILY_STORE_PREFIX + currentFamilyCode, JSON.stringify(state));
             } catch (e) {}
+            if (typeof window.cloudSyncSave === 'function') {
+                window.cloudSyncSave(currentFamilyCode, state);
+            }
+        }
+
+        // ==================== 登入與角色切換輔助函式 ====================
+        function selectLoginRole(role) {
+            selectedLoginRole = role;
+            const parentBtn = document.getElementById('role-btn-parent');
+            const kidBtn = document.getElementById('role-btn-kid');
+            const emailWrapper = document.getElementById('login-email-wrapper');
+            const emailInput = document.getElementById('login-email');
+
+            emailWrapper.classList.remove('hidden');
+            emailInput.required = true;
+
+            if (role === 'parent') {
+                parentBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-indigo-700';
+                kidBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
+            } else {
+                kidBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-amber-600';
+                parentBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
+            }
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
         }
 
         function getTotalPoints() {
-            const approvedPts = tasks.filter(t => t.status === 'approved').reduce((sum, t) => sum + (Number(t.points) || 0), 0);
+            const approvedPts = tasks
+                .filter(t => t.status === 'approved')
+                .reduce((sum, t) => sum + (t.points || 0), 0);
             return Math.max(0, approvedPts + pointAdjustment);
         }
 
         function addLog(text) {
-            const time = new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-            checkInLogs.unshift({ id: Date.now() + Math.random(), text, time });
+            const now = new Date();
+            const time = now.toLocaleString('zh-TW', { hour12: false });
+            checkInLogs.unshift({ text, time });
             if (checkInLogs.length > 50) checkInLogs.pop();
         }
 
         function addLedger(desc, amount) {
-            const time = new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-            ledgerEntries.unshift({ id: Date.now() + Math.random(), desc, amount, time });
+            const now = new Date();
+            const time = now.toLocaleString('zh-TW', { hour12: false });
+            ledgerEntries.unshift({ desc, amount, time });
             if (ledgerEntries.length > 50) ledgerEntries.pop();
         }
 
-        function showToast(html, type = 'success') {
-            const el = document.getElementById('toast');
-            el.innerHTML = html;
-            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition ${
-                type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white')
-            }`;
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
-        }
-
-        // ==================== 登入、登出與帳號權限 ====================
-        function selectLoginRole(role) {
-            selectedLoginRole = role;
-            const pBtn = document.getElementById('role-btn-parent');
-            const kBtn = document.getElementById('role-btn-kid');
-            const emailWrap = document.getElementById('login-email-wrapper');
-            const emailInput = document.getElementById('login-email');
-            if (role === 'parent') {
-                pBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-indigo-700';
-                kBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
-                emailWrap.classList.remove('hidden');
-                emailInput.required = true;
-            } else {
-                kBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-white shadow text-amber-600';
-                pBtn.className = 'py-2.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-500';
-                emailWrap.classList.add('hidden');
-                emailInput.required = false;
-            }
+        let toastTimer = null;
+        function showToast(html, type = 'info') {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 transition ${styles[type] || styles.info}`;
+            toast.innerHTML = html;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
         }
 
         function openLoginModal() {
@@ -509,17 +631,16 @@
 
             if (currentFamilyCode && currentUserRole) {
                 closeBtn.classList.remove('hidden');
+                actions.classList.remove('hidden');
+                kidNotice.classList.add('hidden');
+
                 if (currentUserRole === 'kid') {
-                    // 小孩模式：隱藏切換身份與登出表單，防止小孩自行切到家長端
+                    // 小孩模式：保留「登出」與「刪除帳號」，但隱藏切換成家長的選單
                     roleSwitcher.classList.add('hidden');
                     loginForm.classList.add('hidden');
-                    actions.classList.add('hidden');
-                    kidNotice.classList.remove('hidden');
                 } else {
                     roleSwitcher.classList.remove('hidden');
                     loginForm.classList.remove('hidden');
-                    actions.classList.remove('hidden');
-                    kidNotice.classList.add('hidden');
                     document.getElementById('login-family-code').value = currentFamilyCode;
                     document.getElementById('login-name').value = currentUserName;
                     document.getElementById('login-email').value = currentUserEmail;
@@ -534,37 +655,33 @@
                 selectLoginRole('parent');
             }
         }
-
-        function closeLoginModal() {
-            if (!currentFamilyCode) return;
-            document.getElementById('login-modal').classList.add('hidden');
-        }
-
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
             const code = document.getElementById('login-family-code').value.trim().toUpperCase();
             const name = document.getElementById('login-name').value.trim();
-            const email = selectedLoginRole === 'parent' ? document.getElementById('login-email').value.trim().toLowerCase() : '';
-            if (!code || !name) return;
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            if (!code || !name || !email) return;
 
-            if (selectedLoginRole === 'parent') {
-                const rolesMap = getEmailRolesMap();
-                if (rolesMap[email] && rolesMap[email] !== 'parent') {
-                    showToast('<span>🔒</span> <span>此帳號已綁定為小孩，無法改登家長！</span>', 'error');
-                    return;
-                }
-                const namesMap = getEmailNamesMap();
-                if (namesMap[email] && namesMap[email] !== name) {
-                    showToast(`<span>🔒</span> <span>此帳號已綁定稱謂「${namesMap[email]}」，每個帳號只能有 1 個稱謂！</span>`, 'error');
-                    return;
-                }
-                rolesMap[email] = 'parent';
-                saveEmailRolesMap(rolesMap);
-                namesMap[email] = name;
-                saveEmailNamesMap(namesMap);
+            const rolesMap = getEmailRolesMap();
+            if (rolesMap[email] && rolesMap[email] !== selectedLoginRole) {
+                const lockedText = rolesMap[email] === 'parent' ? '家長' : '小孩';
+                showToast(`<span>🔒</span> <span>此信箱已綁定為「${lockedText}」，請換另一個信箱登入！</span>`, 'error');
+                return;
             }
+            const namesMap = getEmailNamesMap();
+            if (namesMap[email] && namesMap[email] !== name) {
+                showToast(`<span>🔒</span> <span>此帳號已綁定稱謂「${namesMap[email]}」，每個帳號只能有 1 個稱謂！</span>`, 'error');
+                return;
+            }
+            rolesMap[email] = selectedLoginRole;
+            saveEmailRolesMap(rolesMap);
+            namesMap[email] = name;
+            saveEmailNamesMap(namesMap);
 
             let state = loadFamilyState(code);
+            if (!state && typeof window.cloudLoadFamilyState === 'function') {
+                state = await window.cloudLoadFamilyState(code);
+            }
             if (!state) {
                 if (selectedLoginRole === 'kid') {
                     showToast('<span>⚠️</span> <span>找不到這個家庭代碼，請先由家長建立！</span>', 'error');
@@ -593,6 +710,9 @@
             }
 
             saveData();
+            if (typeof window.subscribeToFamily === 'function') {
+                window.subscribeToFamily(currentFamilyCode);
+            }
             try {
                 localStorage.setItem(SESSION_KEY, JSON.stringify({
                     code: currentFamilyCode, role: currentUserRole, name: currentUserName, email: currentUserEmail
@@ -1061,6 +1181,9 @@
                         applyFamilyState(state);
                         switchViewByRole();
                         renderAll();
+                        if (typeof window.subscribeToFamily === 'function') {
+                            window.subscribeToFamily(currentFamilyCode);
+                        }
                         return;
                     }
                 }
